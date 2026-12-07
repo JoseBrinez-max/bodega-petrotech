@@ -375,17 +375,18 @@ function buscarElementoSvgPorNombre(nombreUbi){
 
 
 function tarjetaItemPlano(r, mostrarUbi = false){
-  return `
-    <div class="item-card" style="display:flex;gap:10px;align-items:center;${mostrarUbi ? "cursor:pointer" : ""}" ${mostrarUbi ? `onclick="seleccionarUbicacionPlano('${esc(r.ubicacion)}')"` : ""}>
-      <div style="width:64px;height:64px;flex:none">${miniatura(r).replace('class="thumb"', 'class="thumb" style="width:64px;height:64px"')}</div>
-      <div style="flex:1;min-width:0">
-        <strong>${esc(r.codigo)}</strong> · <span style="color:var(--ok);font-weight:700">${esc(r.cantidad)} ${esc(r.unidad)}</span><br>
-        <span>${esc(r.descripcion)}</span><br>
-        <small style="color:var(--ac);font-weight:600">📍 ${esc(r.ubicacion)}</small>
-      </div>
+  const thumb = miniatura(r).replace('class="thumb"', 'class="thumb" style="width:64px;height:64px"');
+  const cls = mostrarUbi ? 'class="item-card item-ubi-click" data-ubi="' + esc(r.ubicacion) + '" style="display:flex;gap:10px;align-items:center;cursor:pointer"' : 'class="item-card" style="display:flex;gap:10px;align-items:center"';
+  return `<div ${cls}>
+    <div style="width:64px;height:64px;flex:none">${thumb}</div>
+    <div style="flex:1;min-width:0">
+      <strong>${esc(r.codigo)}</strong> · <span style="color:var(--ok);font-weight:700">${esc(r.cantidad)} ${esc(r.unidad)}</span><br>
+      <span>${esc(r.descripcion)}</span><br>
+      <small style="color:var(--ac);font-weight:600">📍 ${esc(r.ubicacion)}</small>
     </div>
-  `;
+  </div>`;
 }
+
 
 function seleccionarUbicacionPlano(ubi){
   limpiarResaltadoSvg();
@@ -533,7 +534,13 @@ $("zReset").onclick = () => { zoomNivel = 1; aplicarZoom(); };
 $("bCargarC").onclick = cargarConteo; $("bAdd").onclick = agregar; $("bGuardar").onclick = guardar;
 $("xCod").onchange = () => { const r = datos.find(x => x.codigo === $("xCod").value.trim()); if (r && !$("xDes").value) $("xDes").value = r.descripcion; };
 $("cuerpo").onclick = e => { const b = e.target.closest("button.thumb"); if (b) verFoto(b); };
-$("pListaItems").onclick = e => { const b = e.target.closest("button.thumb"); if (b) { e.stopPropagation(); verFoto(b); } };
+$("pListaItems").onclick = e => {
+  const b = e.target.closest("button.thumb");
+  if (b) { e.stopPropagation(); verFoto(b); return; }
+  const card = e.target.closest(".item-ubi-click");
+  if (card && card.dataset.ubi) seleccionarUbicacionPlano(card.dataset.ubi);
+};
+
 
 $("visor").onclick = cerrarFoto;
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("visor").hidden) cerrarFoto(); });
