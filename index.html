@@ -341,13 +341,17 @@ function renderizarSvg(textoSvg){
   aplicarZoom();
   $("pEstado").textContent = "Plano listo. Haz clic en cualquier estante o busca por ubicación/artículo.";
 
-  svgEl.querySelectorAll("[id]").forEach(el => {
+  svgEl.querySelectorAll("[id], text, tspan").forEach(el => {
+    el.style.cursor = "pointer";
     el.addEventListener("click", e => {
       e.stopPropagation();
-      seleccionarUbicacionPlano(el.id);
+      const textoVisible = (el.textContent || "").trim();
+      const esAutoId = !el.id || /^(tspan|text|rect|path|g|layer|svg)\d*$/i.test(el.id);
+      const ubiFinal = (esAutoId && textoVisible) ? textoVisible : el.id;
+      if (ubiFinal) seleccionarUbicacionPlano(ubiFinal);
     });
   });
-}
+
 
 function limpiarResaltadoSvg(){
   const svgEl = $("svgContenedor").querySelector("svg");
