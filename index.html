@@ -370,9 +370,9 @@ function buscarElementoSvgPorNombre(nombreUbi){
   return todos.find(el => {
     const idNorm = norm(el.id).replace(/[-_\s]/g, "");
     const txtNorm = norm(el.textContent).replace(/[-_\s]/g, "");
-
+    return (idNorm && idNorm === buscado) || (txtNorm && txtNorm === buscado);
+  }) || null;
 }
-
 
 function tarjetaItemPlano(r, mostrarUbi = false){
   const thumb = miniatura(r).replace('class="thumb"', 'class="thumb" style="width:64px;height:64px"');
