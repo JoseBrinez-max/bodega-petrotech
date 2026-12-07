@@ -400,7 +400,7 @@ function seleccionarUbicacionPlano(ubi){
   }
 
   const uNorm = norm(ubi);
-  const items = datos.filter(r => norm(r.ubicacion) === uNorm || norm(r.ubicacion).includes(uNorm));
+const items = datos.filter(r => norm(r.ubicacion).trim() === uNorm.trim());
   $("pTituloZona").textContent = "📍 Ubicación: " + ubi;
   $("pSubZona").textContent = items.length
     ? `${items.length} artículo(s) encontrado(s) en esta zona:`
