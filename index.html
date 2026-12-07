@@ -375,67 +375,7 @@ function buscarElementoSvgPorNombre(nombreUbi){
 }
 
 
-function seleccionarUbicacionPlano(ubi){
-  limpiarResaltadoSvg();
-  const el = buscarElementoSvgPorNombre(ubi);
-  if (el) {
-    el.classList.add("svg-zona-activa");
-    el.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
-  }
-
-  const uNorm = norm(ubi);
-  const items = datos.filter(r => norm(r.ubicacion) === uNorm || norm(r.ubicacion).includes(uNorm));
-  $("pTituloZona").textContent = "📍 Ubicación: " + ubi;
-  $("pSubZona").textContent = items.length
-    ? `${items.length} artículo(s) encontrado(s) en esta zona:`
-    : (el ? "Zona marcada en el plano (sin artículos registrados con ese ID exacto)." : "No hay un ID con ese nombre en el SVG, pero aquí ves los artículos si existen:");
-
-  $("pListaItems").innerHTML = items.map(r => `
-    <div class="item-card">
-      <strong>${esc(r.codigo)}</strong> · <span style="color:var(--ok);font-weight:700">${esc(r.cantidad)} ${esc(r.unidad)}</span><br>
-      <span>${esc(r.descripcion)}</span><br>
-      <small style="color:var(--mut)">Ubicación: ${esc(r.ubicacion)}</small>
-    </div>
-  `).join("");
-}
-
-function filtrarEnPlano(){
-  const q = norm($("pBusq").value).trim();
-  limpiarResaltadoSvg();
-  if (!q) {
-    $("pTituloZona").textContent = "Selecciona una ubicación";
-    $("pSubZona").textContent = "Haz clic en cualquier estante/zona del plano o búscala arriba.";
-    $("pListaItems").innerHTML = "";
-    return;
-  }
-
-  const coincidencias = datos.filter(r =>
-    norm(r.codigo + " " + r.descripcion + " " + r.ubicacion).includes(q)
-  );
-
-  const ubisUnicas = [...new Set(coincidencias.map(r => r.ubicacion).filter(Boolean))];
-  ubisUnicas.forEach(u => {
-    const el = buscarElementoSvgPorNombre(u);
-    if (el) el.classList.add("svg-zona-coincide");
-  });
-
-  const svgEl = $("svgContenedor").querySelector("svg");
-  if (svgEl) {
-    svgEl.querySelectorAll("[id]").forEach(el => {
-      if (norm(el.id).includes(q)) el.classList.add("svg-zona-activa");
-    });
-  }
-
-  $("pTituloZona").textContent = `Resultados para "${$("pBusq").value}"`;
-  $("pSubZona").textContent = `${coincidencias.length} artículo(s) en ${ubisUnicas.length} ubicación(es):`;
-  $("pListaItems").innerHTML = coincidencias.slice(0, 60).map(r => `
-    <div class="item-card" style="cursor:pointer" onclick="seleccionarUbicacionPlano('${esc(r.ubicacion)}')">
-      <strong>${esc(r.codigo)}</strong> — <span style="color:var(--ac);font-weight:600">📍 ${esc(r.ubicacion)}</span><br>
-      <span>${esc(r.descripcion)}</span> (${esc(r.cantidad)} ${esc(r.unidad)})
-    </div>
-  `).join("");
-}
-
+$("pListaItems").onclick = e => { const b = e.target.closest("button.thumb"); if (b) { e.stopPropagation(); verFoto(b); } };
 function aplicarZoom(){
   const svgEl = $("svgContenedor").querySelector("svg");
   if (svgEl) svgEl.style.transform = `scale(${zoomNivel})`;
