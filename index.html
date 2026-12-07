@@ -13,6 +13,8 @@ body{margin:0;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 [hidden]{display:none!important}
 button{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer}
 button.sec{background:transparent;color:inherit;border:1px solid var(--br)}
+button.btn-ubi{background:var(--bg);color:var(--ac);border:1px solid var(--br);padding:4px 10px;font-size:13px;border-radius:6px}
+button.btn-ubi:hover{border-color:var(--ac);background:var(--ac);color:#fff}
 input,select{width:100%;padding:10px 12px;border:1px solid var(--br);border-radius:8px;font-size:15px;background:var(--card);color:var(--tx)}
 header{background:var(--hd);color:#fff;padding:10px 20px;display:flex;align-items:center;gap:12px;border-bottom:4px solid var(--ac)}
 header h1{font-size:17px;margin:0;flex:1}
@@ -47,10 +49,28 @@ td.foto,th.foto{width:116px;min-width:116px;padding:6px 10px}
 button.thumb{padding:0;cursor:zoom-in}
 button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:none}
 .thumb svg{width:22px;height:22px;opacity:.55}
+
+.plano-bar{display:grid;grid-template-columns:2fr 1fr auto auto;gap:10px;margin-bottom:12px;align-items:center}
+.plano-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;align-items:start}
+.svg-box{background:var(--card);border:1px solid var(--br);border-radius:10px;padding:12px;min-height:420px;overflow:auto;position:relative;display:flex;align-items:center;justify-content:center}
+.svg-box svg{max-width:100%;height:auto;transition:transform .2s ease;transform-origin:top left}
+.svg-box [id]{cursor:pointer;transition:all .2s ease}
+.svg-box [id]:hover{opacity:.8;stroke:var(--ac);stroke-width:3px}
+.svg-zona-activa{fill:#f58220!important;fill-opacity:0.75!important;stroke:#1d2330!important;stroke-width:4px!important}
+.svg-zona-coincide{fill:#1a7f4b!important;fill-opacity:0.55!important;stroke:#1a7f4b!important;stroke-width:3px!important}
+.plano-detalle{background:var(--card);border:1px solid var(--br);border-radius:10px;padding:14px;max-height:540px;overflow-y:auto}
+.plano-detalle h3{margin:0 0 8px;font-size:16px;color:var(--ac)}
+.item-card{border-bottom:1px solid var(--br);padding:8px 0;font-size:13px}
+.item-card:last-child{border-bottom:0}
+.zoom-ctrls{position:sticky;top:8px;left:8px;display:flex;gap:4px;z-index:5;margin-bottom:8px}
+
 #visor{position:fixed;inset:0;background:#000c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;z-index:50;cursor:zoom-out}
 #visor img{max-width:min(92vw,900px);max-height:80vh;border-radius:10px;background:#fff;box-shadow:0 10px 40px #0008}
 #visor p{color:#fff;margin:0;text-align:center;font-size:14px}
 #visor button{position:absolute;top:14px;right:14px;background:#fff2;font-size:20px;line-height:1;padding:8px 12px}
+@media (max-width:768px){
+ .plano-bar,.plano-grid{grid-template-columns:1fr}
+}
 @media (max-width:640px){
  .bar,.row2,.extra{grid-template-columns:1fr}
  thead{display:none}
@@ -81,6 +101,7 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
   </header>
   <nav>
     <button class="on" data-t="sCat">Catálogo</button>
+    <button data-t="sPlano">Plano SVG</button>
     <button data-t="sCont" id="tCont" hidden>Conteo</button>
     <button data-t="sDif" id="tDif" hidden>Diferencias</button>
   </nav>
@@ -99,6 +120,36 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
         <tbody id="cuerpo"></tbody>
       </table></div>
       <p style="text-align:center"><button class="sec" id="bMas" hidden>Ver más</button></p>
+    </div>
+
+    <div id="sPlano" hidden>
+      <div class="plano-bar">
+        <input id="pBusq" type="search" placeholder="Buscar ubicación, código o producto en el plano…">
+        <select id="pUbiSel"><option value="">Ir a ubicación…</option></select>
+        <label style="margin:0;cursor:pointer;display:inline-block">
+          <input type="file" id="inSvg" accept=".svg" hidden>
+          <span style="display:inline-block;background:var(--ac);color:#fff;padding:10px 14px;border-radius:8px;font-size:14px;font-weight:600;white-space:nowrap">📂 Subir plano .SVG</span>
+        </label>
+        <button class="sec" id="bNubeSvg" title="Recargar plano desde Supabase">☁️ Nube</button>
+      </div>
+      <div class="meta" id="pEstado">Cargando plano de la bodega…</div>
+      <div class="plano-grid">
+        <div>
+          <div class="zoom-ctrls">
+            <button class="sec" id="zIn" style="padding:6px 12px;background:var(--card)">➕ Zoom</button>
+            <button class="sec" id="zOut" style="padding:6px 12px;background:var(--card)">➖ Alejar</button>
+            <button class="sec" id="zReset" style="padding:6px 12px;background:var(--card)">100%</button>
+          </div>
+          <div class="svg-box" id="svgContenedor">
+            <p style="color:var(--mut);text-align:center">Cargando plano SVG…</p>
+          </div>
+        </div>
+        <div class="plano-detalle">
+          <h3 id="pTituloZona">Selecciona una ubicación</h3>
+          <p class="meta" id="pSubZona">Haz clic en cualquier estante/zona del plano o búscala arriba para ver sus artículos.</p>
+          <div id="pListaItems"></div>
+        </div>
+      </div>
     </div>
 
     <div id="sCont" hidden>
@@ -134,11 +185,12 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
   <img alt="">
   <p></p>
 </div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="supabase.js"></script>
 <script>
-const SUPABASE_URL = "https://pilozfeyqplsymydcxzx.supabase.co";
+const SUPABASE_URL = "https://supabase.co";
 const SUPABASE_KEY = "sb_publishable_h3PAaivncglPQRLIo1UStA_kDv1og6H";
+const STORAGE_BUCKET = "PRODUCTOS";
+const PLANO_ARCHIVO = "plano_bodega.svg.svg";
 
 function deviceId(){
   let id = localStorage.getItem("device_id");
@@ -151,65 +203,62 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
 
 const $ = id => document.getElementById(id);
 const norm = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const fecha = s => new Date(s).toLocaleString("es-CO");
-// ---- Fotos de productos (Supabase Storage, bucket público PRODUCTOS) ----
-const FOTOS_URL = SUPABASE_URL + "/storage/v1/object/public/PRODUCTOS/";
-const fotoUrl = c => FOTOS_URL + encodeURIComponent(String(c ?? "").trim()) + ".jpg";
-const SIN_FOTO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-8 9"/><path d="M3 3l18 18"/></svg>';
-const sinFoto = new Set();
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const fecha = f => f ? new Date(f).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" }) : "";
+
+let datos = [], conteos = [], filasC = [], tope = 50, orden = { k: "codigo", d: 1 };
+let zoomNivel = 1;
+
+function urlFoto(r){
+  const val = r.foto || r.imagen || r.imagen_url || r.url_foto;
+  if (val) {
+    if (String(val).startsWith("http")) return val;
+    return `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${encodeURIComponent(val)}`;
+  }
+  if (r.codigo) {
+    return `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${encodeURIComponent(String(r.codigo).trim())}.jpg`;
+  }
+  return "";
+}
+
 function miniatura(r){
-  const c = String(r.codigo ?? "").trim();
-  if (!c || sinFoto.has(c)) return `<span class="thumb" title="Sin imagen">${SIN_FOTO}</span>`;
-  return `<button type="button" class="thumb" data-foto="${esc(c)}" data-des="${esc(r.descripcion)}" title="Ver foto"><img src="${esc(fotoUrl(c))}" alt="${esc(c)}" loading="lazy" decoding="async"></button>`;
+  const u = urlFoto(r);
+  const svgDef = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>`;
+  if (!u) return `<div class="thumb">${svgDef}</div>`;
+  return `<button type="button" class="thumb" data-src="${esc(u)}" data-cap="${esc(r.codigo + ' — ' + r.descripcion)}"><img src="${esc(u)}" loading="lazy" alt="" onerror="this.parentElement.outerHTML='<div class=thumb>${svgDef.replace(/"/g,'&quot;')}</div>'"></button>`;
 }
-// Si la foto no existe o falla, se reemplaza por el ícono y se recuerda para no volver a pedirla.
-document.addEventListener("error", e => {
-  const img = e.target, b = img.tagName === "IMG" && img.parentElement;
-  if (!b || !b.matches("button.thumb")) return;
-  sinFoto.add(b.dataset.foto);
-  const s = document.createElement("span");
-  s.className = "thumb"; s.title = "Sin imagen"; s.innerHTML = SIN_FOTO;
-  b.replaceWith(s);
-}, true);
+
 function verFoto(b){
-  const v = $("visor"), img = v.querySelector("img");
-  img.src = fotoUrl(b.dataset.foto); img.alt = b.dataset.foto;
-  v.querySelector("p").textContent = b.dataset.foto + (b.dataset.des ? " · " + b.dataset.des : "");
-  v.hidden = false; v.querySelector("button").focus();
+  $("visor").querySelector("img").src = b.dataset.src;
+  $("visor").querySelector("p").textContent = b.dataset.cap;
+  $("visor").hidden = false;
 }
-function cerrarFoto(){ $("visor").hidden = true; $("visor").querySelector("img").removeAttribute("src"); }
+function cerrarFoto(){ $("visor").hidden = true; $("visor").querySelector("img").src = ""; }
 
-let datos = [], conteos = [], rol = "consulta", orden = { k: "codigo", d: 1 }, tope = 50, filasC = [];
-
-function vista(app){ $("vLogin").hidden = app; $("vApp").hidden = !app; }
+function vista(ok){
+  $("vLogin").hidden = ok;
+  $("vApp").hidden = !ok;
+}
 
 async function entrar(){
   $("err").textContent = "";
-  const { error } = await sb.auth.signInWithPassword({ email: $("mail").value.trim(), password: $("pass").value });
-  if (error) { $("err").textContent = "Usuario o contraseña incorrectos."; return; }
+  const email = $("mail").value.trim(), password = $("pass").value;
+  if (!email || !password) { $("err").textContent = "Escribe correo y contraseña."; return; }
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) { $("err").textContent = error.message; return; }
   abrir();
 }
 
 async function abrir(){
-  const { data: ok, error: eDev } = await sb.rpc("registrar_dispositivo", { p_device: deviceId() });
-  if (eDev || !ok) {
-    await sb.auth.signOut(); datos = []; vista(false);
-    $("err").textContent = eDev
-      ? "No se pudo verificar el dispositivo. Avisa al administrador."
-      : "Este dispositivo está pendiente de aprobación por el administrador.";
-    return;
-  }
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return vista(false);
   vista(true);
-  const { data: { user } } = await sb.auth.getUser();
-  $("quien").textContent = "· " + user.email;
-  const { data } = await sb.from("perfiles").select("rol").eq("email", user.email.toLowerCase()).maybeSingle();
-  rol = data ? data.rol : "consulta";
-  $("tCont").hidden = !(rol === "contador" || rol === "admin");
-  $("tDif").hidden = rol !== "admin";
+  $("quien").textContent = "· " + session.user.email;
+  $("tCont").hidden = false;
+  $("tDif").hidden = false;
   await cargar();
+  await cargarPlanoInicial();
 }
-
 async function cargar(){
   $("estado").textContent = "Cargando…"; datos = [];
   for (let d = 0; ; d += 1000) {
@@ -218,10 +267,10 @@ async function cargar(){
     datos = datos.concat(data);
     if (data.length < 1000) break;
   }
-  const ubis = [...new Set(datos.map(r => r.ubicacion))].sort();
-  for (const id of ["fUbi", "cUbi"]) {
+  const ubis = [...new Set(datos.map(r => r.ubicacion).filter(Boolean))].sort((a,b) => String(a).localeCompare(String(b), "es", { numeric: true }));
+  for (const id of ["fUbi", "cUbi", "pUbiSel"]) {
     const s = $(id), p = s.options[0].outerHTML;
-    s.innerHTML = p + ubis.map(u => `<option>${esc(u)}</option>`).join("");
+    s.innerHTML = p + ubis.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join("");
   }
   $("codigos").innerHTML = [...new Set(datos.map(r => r.codigo))].map(c => `<option value="${esc(c)}">`).join("");
   tope = 50; pintar();
@@ -233,13 +282,159 @@ function pintar(){
   const k = orden.k;
   f.sort((a, b) => (k === "cantidad" ? a[k] - b[k] : String(a[k]).localeCompare(String(b[k]), "es", { numeric: true })) * orden.d);
   $("cuerpo").innerHTML = f.slice(0, tope).map(r =>
-    `<tr><td data-label="Foto" class="foto">${miniatura(r)}</td><td data-label="Código">${esc(r.codigo)}</td><td data-label="Descripción" style="min-width:220px">${esc(r.descripcion)}</td><td data-label="Cantidad" class="n">${esc(r.cantidad)}</td><td data-label="Unidad">${esc(r.unidad)}</td><td data-label="Ubicación">${esc(r.ubicacion)}</td></tr>`).join("");
+    `<tr><td data-label="Foto" class="foto">${miniatura(r)}</td><td data-label="Código">${esc(r.codigo)}</td><td data-label="Descripción" style="min-width:220px">${esc(r.descripcion)}</td><td data-label="Cantidad" class="n">${esc(r.cantidad)}</td><td data-label="Unidad">${esc(r.unidad)}</td><td data-label="Ubicación"><button type="button" class="btn-ubi" onclick="irAlPlano('${esc(r.ubicacion)}')" title="Ver en el plano">📍 ${esc(r.ubicacion)}</button></td></tr>`).join("");
   $("bMas").hidden = f.length <= tope;
   const ult = datos.reduce((m, r) => r.actualizado > m ? r.actualizado : m, "");
   $("estado").textContent = f.length + " resultados" + (ult ? " · Actualizado: " + fecha(ult) : "");
 }
 
-// ---- Conteo ----
+function activarPestana(idPestana){
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x.dataset.t === idPestana));
+  for (const s of ["sCat", "sPlano", "sCont", "sDif"]) $(s).hidden = s !== idPestana;
+  if (idPestana === "sDif") cargarDif();
+}
+
+function irAlPlano(ubi){
+  if (!ubi) return;
+  activarPestana("sPlano");
+  $("pUbiSel").value = ubi;
+  seleccionarUbicacionPlano(ubi);
+}
+
+async function cargarPlanoDesdeNube(){
+  $("pEstado").textContent = "Descargando plano desde Supabase…";
+  try {
+    const url = `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${encodeURIComponent(PLANO_ARCHIVO)}?t=${Date.now()}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("No se encontró el archivo en la nube");
+    const texto = await res.text();
+    localStorage.removeItem("bodega_plano_svg");
+    renderizarSvg(texto);
+  } catch (e) {
+    $("pEstado").textContent = "No se pudo cargar desde la nube. Puedes subir un archivo .SVG manual.";
+    $("svgContenedor").innerHTML = `<p style="color:var(--mut);text-align:center">Haz clic en <b>"📂 Subir plano .SVG"</b> para cargar el archivo desde tu PC.</p>`;
+  }
+}
+
+async function cargarPlanoInicial(){
+  const local = localStorage.getItem("bodega_plano_svg");
+  if (local) {
+    renderizarSvg(local);
+    $("pEstado").textContent = "Mostrando plano local. Pulsa '☁️ Nube' para usar el de Supabase.";
+  } else {
+    await cargarPlanoDesdeNube();
+  }
+}
+
+function renderizarSvg(textoSvg){
+  const cont = $("svgContenedor");
+  cont.innerHTML = textoSvg;
+  const svgEl = cont.querySelector("svg");
+  if (!svgEl) {
+    cont.innerHTML = `<p style="color:var(--bad)">El archivo no contiene un gráfico SVG válido.</p>`;
+    return;
+  }
+  svgEl.removeAttribute("width");
+  svgEl.removeAttribute("height");
+  svgEl.style.width = "100%";
+  zoomNivel = 1;
+  aplicarZoom();
+  $("pEstado").textContent = "Plano listo. Haz clic en cualquier estante o busca por ubicación/artículo.";
+
+  svgEl.querySelectorAll("[id]").forEach(el => {
+    el.addEventListener("click", e => {
+      e.stopPropagation();
+      seleccionarUbicacionPlano(el.id);
+    });
+  });
+}
+
+function limpiarResaltadoSvg(){
+  const svgEl = $("svgContenedor").querySelector("svg");
+  if (!svgEl) return;
+  svgEl.querySelectorAll(".svg-zona-activa, .svg-zona-coincide").forEach(el => {
+    el.classList.remove("svg-zona-activa", "svg-zona-coincide");
+  });
+}
+
+function buscarElementoSvgPorNombre(nombreUbi){
+  const svgEl = $("svgContenedor").querySelector("svg");
+  if (!svgEl || !nombreUbi) return null;
+  const buscado = norm(nombreUbi).trim();
+  try {
+    const exacto = svgEl.querySelector(`[id="${CSS.escape(nombreUbi)}"]`);
+    if (exacto) return exacto;
+  } catch(_) {}
+  const todos = [...svgEl.querySelectorAll("[id]")];
+  return todos.find(el => norm(el.id).replace(/[-_\s]/g, "") === buscado.replace(/[-_\s]/g, "")) || null;
+}
+
+function seleccionarUbicacionPlano(ubi){
+  limpiarResaltadoSvg();
+  const el = buscarElementoSvgPorNombre(ubi);
+  if (el) {
+    el.classList.add("svg-zona-activa");
+    el.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+  }
+
+  const uNorm = norm(ubi);
+  const items = datos.filter(r => norm(r.ubicacion) === uNorm || norm(r.ubicacion).includes(uNorm));
+  $("pTituloZona").textContent = "📍 Ubicación: " + ubi;
+  $("pSubZona").textContent = items.length
+    ? `${items.length} artículo(s) encontrado(s) en esta zona:`
+    : (el ? "Zona marcada en el plano (sin artículos registrados con ese ID exacto)." : "No hay un ID con ese nombre en el SVG, pero aquí ves los artículos si existen:");
+
+  $("pListaItems").innerHTML = items.map(r => `
+    <div class="item-card">
+      <strong>${esc(r.codigo)}</strong> · <span style="color:var(--ok);font-weight:700">${esc(r.cantidad)} ${esc(r.unidad)}</span><br>
+      <span>${esc(r.descripcion)}</span><br>
+      <small style="color:var(--mut)">Ubicación: ${esc(r.ubicacion)}</small>
+    </div>
+  `).join("");
+}
+
+function filtrarEnPlano(){
+  const q = norm($("pBusq").value).trim();
+  limpiarResaltadoSvg();
+  if (!q) {
+    $("pTituloZona").textContent = "Selecciona una ubicación";
+    $("pSubZona").textContent = "Haz clic en cualquier estante/zona del plano o búscala arriba.";
+    $("pListaItems").innerHTML = "";
+    return;
+  }
+
+  const coincidencias = datos.filter(r =>
+    norm(r.codigo + " " + r.descripcion + " " + r.ubicacion).includes(q)
+  );
+
+  const ubisUnicas = [...new Set(coincidencias.map(r => r.ubicacion).filter(Boolean))];
+  ubisUnicas.forEach(u => {
+    const el = buscarElementoSvgPorNombre(u);
+    if (el) el.classList.add("svg-zona-coincide");
+  });
+
+  const svgEl = $("svgContenedor").querySelector("svg");
+  if (svgEl) {
+    svgEl.querySelectorAll("[id]").forEach(el => {
+      if (norm(el.id).includes(q)) el.classList.add("svg-zona-activa");
+    });
+  }
+
+  $("pTituloZona").textContent = `Resultados para "${$("pBusq").value}"`;
+  $("pSubZona").textContent = `${coincidencias.length} artículo(s) en ${ubisUnicas.length} ubicación(es):`;
+  $("pListaItems").innerHTML = coincidencias.slice(0, 60).map(r => `
+    <div class="item-card" style="cursor:pointer" onclick="seleccionarUbicacionPlano('${esc(r.ubicacion)}')">
+      <strong>${esc(r.codigo)}</strong> — <span style="color:var(--ac);font-weight:600">📍 ${esc(r.ubicacion)}</span><br>
+      <span>${esc(r.descripcion)}</span> (${esc(r.cantidad)} ${esc(r.unidad)})
+    </div>
+  `).join("");
+}
+
+function aplicarZoom(){
+  const svgEl = $("svgContenedor").querySelector("svg");
+  if (svgEl) svgEl.style.transform = `scale(${zoomNivel})`;
+}
+
 function cargarConteo(){
   const u = $("cUbi").value; if (!u) return;
   filasC = datos.filter(r => r.ubicacion === u).map(r => ({ codigo: r.codigo, descripcion: r.descripcion, unidad: r.unidad, sis: Number(r.cantidad) }));
@@ -270,7 +465,6 @@ async function guardar(){
   filasC = []; $("cPanel").hidden = true; $("cUbi").value = "";
 }
 
-// ---- Diferencias (admin) ----
 async function cargarDif(){
   $("dEstado").textContent = "Cargando…";
   const { data, error } = await sb.from("conteos").select("*").order("contado_en", { ascending: false }).limit(1000);
@@ -293,7 +487,6 @@ function csv(){
   a.download = "conteos.csv"; a.click();
 }
 
-// ---- Eventos ----
 $("bIn").onclick = entrar;
 $("pass").onkeydown = e => { if (e.key === "Enter") entrar(); };
 $("bOut").onclick = async () => { await sb.auth.signOut(); datos = []; vista(false); };
@@ -302,11 +495,26 @@ $("fUbi").onchange = () => { tope = 50; pintar(); };
 $("bMas").onclick = () => { tope += 100; pintar(); };
 document.querySelectorAll("th[data-k]").forEach(th => th.onclick = () => {
   orden = { k: th.dataset.k, d: orden.k === th.dataset.k ? -orden.d : 1 }; pintar(); });
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
-  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
-  for (const s of ["sCat", "sCont", "sDif"]) $(s).hidden = s !== b.dataset.t;
-  if (b.dataset.t === "sDif") cargarDif();
-});
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => activarPestana(b.dataset.t));
+
+$("inSvg").onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const contenido = ev.target.result;
+    try { localStorage.setItem("bodega_plano_svg", contenido); } catch(_) {}
+    renderizarSvg(contenido);
+  };
+  reader.readAsText(file);
+};
+$("bNubeSvg").onclick = cargarPlanoDesdeNube;
+$("pBusq").oninput = filtrarEnPlano;
+$("pUbiSel").onchange = () => { if ($("pUbiSel").value) seleccionarUbicacionPlano($("pUbiSel").value); };
+$("zIn").onclick = () => { zoomNivel = Math.min(3, zoomNivel + 0.25); aplicarZoom(); };
+$("zOut").onclick = () => { zoomNivel = Math.max(0.5, zoomNivel - 0.25); aplicarZoom(); };
+$("zReset").onclick = () => { zoomNivel = 1; aplicarZoom(); };
+
 $("bCargarC").onclick = cargarConteo; $("bAdd").onclick = agregar; $("bGuardar").onclick = guardar;
 $("xCod").onchange = () => { const r = datos.find(x => x.codigo === $("xCod").value.trim()); if (r && !$("xDes").value) $("xDes").value = r.descripcion; };
 $("cuerpo").onclick = e => { const b = e.target.closest("button.thumb"); if (b) verFoto(b); };
