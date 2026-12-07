@@ -370,14 +370,85 @@ function buscarElementoSvgPorNombre(nombreUbi){
   return todos.find(el => {
     const idNorm = norm(el.id).replace(/[-_\s]/g, "");
     const txtNorm = norm(el.textContent).replace(/[-_\s]/g, "");
-    return (idNorm && idNorm === buscado) || (txtNorm && txtNorm === buscado);
-  }) || null;
+
 }
 
 
-$("pListaItems").onclick = e => { const b = e.target.closest("button.thumb"); if (b) { e.stopPropagation(); verFoto(b); } };
+function tarjetaItemPlano(r, mostrarUbi = false){
+  return `
+    <div class="item-card" style="display:flex;gap:10px;align-items:center;${mostrarUbi ? "cursor:pointer" : ""}" ${mostrarUbi ? `onclick="seleccionarUbicacionPlano('${esc(r.ubicacion)}')"` : ""}>
+      <div style="width:64px;height:64px;flex:none">${miniatura(r).replace('class="thumb"', 'class="thumb" style="width:64px;height:64px"')}</div>
+      <div style="flex:1;min-width:0">
+        <strong>${esc(r.codigo)}</strong> · <span style="color:var(--ok);font-weight:700">${esc(r.cantidad)} ${esc(r.unidad)}</span><br>
+        <span>${esc(r.descripcion)}</span><br>
+        <small style="color:var(--ac);font-weight:600">📍 ${esc(r.ubicacion)}</small>
+      </div>
+    </div>
+  `;
+}
+
+function seleccionarUbicacionPlano(ubi){
+  limpiarResaltadoSvg();
+  const el = buscarElementoSvgPorNombre(ubi);
+  if (el) {
+    el.classList.add("svg-zona-activa");
+    if (el.parentElement && el.parentElement.tagName !== "svg") {
+      el.parentElement.classList.add("svg-zona-activa");
+    }
+    el.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+  }
+
+  const uNorm = norm(ubi);
+  const items = datos.filter(r => norm(r.ubicacion) === uNorm || norm(r.ubicacion).includes(uNorm));
+  $("pTituloZona").textContent = "📍 Ubicación: " + ubi;
+  $("pSubZona").textContent = items.length
+    ? `${items.length} artículo(s) encontrado(s) en esta zona:`
+    : (el ? "Zona marcada en el plano (sin artículos registrados con ese ID exacto)." : "No hay un ID con ese nombre en el SVG, pero aquí ves los artículos si existen:");
+
+  $("pListaItems").innerHTML = items.map(r => tarjetaItemPlano(r, false)).join("");
+
+  if (window.innerWidth <= 768 && items.length) {
+    setTimeout(() => $("pTituloZona").scrollIntoView({ behavior: "smooth", block: "start" }), 350);
+  }
+}
+
+function filtrarEnPlano(){
+  const q = norm($("pBusq").value).trim();
+  limpiarResaltadoSvg();
+  if (!q) {
+    $("pTituloZona").textContent = "Selecciona una ubicación";
+    $("pSubZona").textContent = "Haz clic en cualquier estante/zona del plano o búscala arriba.";
+    $("pListaItems").innerHTML = "";
+    return;
+  }
+
+  const coincidencias = datos.filter(r =>
+    norm(r.codigo + " " + r.descripcion + " " + r.ubicacion).includes(q)
+  );
+
+  const ubisUnicas = [...new Set(coincidencias.map(r => r.ubicacion).filter(Boolean))];
+  ubisUnicas.forEach(u => {
+    const el = buscarElementoSvgPorNombre(u);
+    if (el) el.classList.add("svg-zona-coincide");
+  });
+
+  const svgEl = $("svgContenedor").querySelector("svg");
+  if (svgEl) {
+    svgEl.querySelectorAll("[id], text, tspan").forEach(el => {
+      if (norm(el.id).includes(q) || norm(el.textContent).includes(q)) el.classList.add("svg-zona-activa");
+    });
+  }
+
+  $("pTituloZona").textContent = `Resultados para "${$("pBusq").value}"`;
+  $("pSubZona").textContent = `${coincidencias.length} artículo(s) en ${ubisUnicas.length} ubicación(es):`;
+  $("pListaItems").innerHTML = coincidencias.slice(0, 60).map(r => tarjetaItemPlano(r, true)).join("");
+}
 
 function aplicarZoom(){
+  const svgEl = $("svgContenedor").querySelector("svg");
+  if (svgEl) svgEl.style.transform = `scale(${zoomNivel})`;
+}
+
   const svgEl = $("svgContenedor").querySelector("svg");
   if (svgEl) svgEl.style.transform = `scale(${zoomNivel})`;
 }
@@ -465,6 +536,8 @@ $("zReset").onclick = () => { zoomNivel = 1; aplicarZoom(); };
 $("bCargarC").onclick = cargarConteo; $("bAdd").onclick = agregar; $("bGuardar").onclick = guardar;
 $("xCod").onchange = () => { const r = datos.find(x => x.codigo === $("xCod").value.trim()); if (r && !$("xDes").value) $("xDes").value = r.descripcion; };
 $("cuerpo").onclick = e => { const b = e.target.closest("button.thumb"); if (b) verFoto(b); };
+$("pListaItems").onclick = e => { const b = e.target.closest("button.thumb"); if (b) { e.stopPropagation(); verFoto(b); } };
+
 $("visor").onclick = cerrarFoto;
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("visor").hidden) cerrarFoto(); });
 $("soloDif").onchange = pintarDif; $("bCsv").onclick = csv;
