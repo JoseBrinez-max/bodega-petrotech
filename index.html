@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BODEGA PETROTECH</title>
+<link rel="icon" href="logo.png">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#1d2330;--mut:#6b7280;--br:#e3e6eb;--ac:#f58220;--hd:#1d2330;--ok:#1a7f4b;--bad:#c0392b}
+@media (prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b202c;--tx:#e8eaf0;--mut:#9aa3b2;--br:#2c3345;--hd:#0c0e13;--ok:#4cc38a;--bad:#ff7b6b}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+[hidden]{display:none!important}
+button{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer}
+button.sec{background:transparent;color:inherit;border:1px solid var(--br)}
+input,select{width:100%;padding:10px 12px;border:1px solid var(--br);border-radius:8px;font-size:15px;background:var(--card);color:var(--tx)}
+header{background:var(--hd);color:#fff;padding:10px 20px;display:flex;align-items:center;gap:12px;border-bottom:4px solid var(--ac)}
+header h1{font-size:17px;margin:0;flex:1}
+header img{height:42px;background:#fff;border-radius:6px;padding:2px}
+.login img{width:150px;background:#fff;border-radius:10px;padding:6px}
+header small{opacity:.7}
+header button.sec{color:#fff;border-color:#fff4}
+nav{max-width:1100px;margin:16px auto 0;padding:0 16px;display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:var(--card);color:var(--tx);border:1px solid var(--br)}
+nav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+main{max-width:1100px;margin:12px auto 40px;padding:0 16px}
+.bar{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+.meta{color:var(--mut);margin:10px 0;font-size:13px}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--br);border-radius:10px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--br)}
+th{background:var(--hd);color:#fff;font-size:13px;white-space:nowrap}
+th[data-k]{cursor:pointer}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td.n{font-weight:600}
+.pos{color:var(--ok);font-weight:700}.neg{color:var(--bad);font-weight:700}
+.login{max-width:360px;margin:10vh auto;background:var(--card);padding:28px;border-radius:14px;border:1px solid var(--br);text-align:center}
+.login input{margin-bottom:12px;text-align:left}
+.err{color:var(--bad);min-height:18px;margin:8px 0}
+.row2{display:grid;grid-template-columns:1fr auto;gap:10px;margin-bottom:10px}
+.extra{display:grid;grid-template-columns:1fr 2fr 1fr auto;gap:8px;margin:14px 0}
+td input{width:110px;text-align:right}
+.msg{margin:10px 0;font-weight:600}
+td.foto,th.foto{width:116px;min-width:116px;padding:6px 10px}
+.thumb{width:96px;height:96px;flex:none;border-radius:10px;border:1px solid var(--br);background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--mut)}
+.thumb img{width:100%;height:100%;object-fit:contain;display:block;border-radius:inherit}
+button.thumb{padding:0;cursor:zoom-in}
+button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:none}
+.thumb svg{width:22px;height:22px;opacity:.55}
+#visor{position:fixed;inset:0;background:#000c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;z-index:50;cursor:zoom-out}
+#visor img{max-width:min(92vw,900px);max-height:80vh;border-radius:10px;background:#fff;box-shadow:0 10px 40px #0008}
+#visor p{color:#fff;margin:0;text-align:center;font-size:14px}
+#visor button{position:absolute;top:14px;right:14px;background:#fff2;font-size:20px;line-height:1;padding:8px 12px}
+@media (max-width:640px){
+ .bar,.row2,.extra{grid-template-columns:1fr}
+ thead{display:none}
+ tr{display:block;margin:8px;border:1px solid var(--br);border-radius:10px;padding:4px 6px}
+ td{display:flex;justify-content:space-between;gap:12px;border:0;padding:5px 6px;text-align:right!important}
+ td::before{content:attr(data-label);color:var(--mut);text-align:left}
+ td.foto{width:auto;align-items:center}
+ td input{width:120px}
+}
+</style>
+</head>
+<body>
+
+<section id="vLogin" class="login" hidden>
+  <img src="logo.png" alt="Petrotech de Colombia" onerror="this.style.display='none'">
+  <h2>BODEGA PETROTECH</h2>
+  <p class="err" id="err"></p>
+  <input id="mail" type="email" placeholder="Correo" autocomplete="username">
+  <input id="pass" type="password" placeholder="Contraseña" autocomplete="current-password">
+  <button id="bIn" style="width:100%">Ingresar</button>
+</section>
+
+<section id="vApp" hidden>
+  <header>
+    <img src="logo.png" alt="Petrotech" onerror="this.style.display='none'">
+    <h1>BODEGA PETROTECH <small id="quien"></small></h1>
+    <button class="sec" id="bOut">Salir</button>
+  </header>
+  <nav>
+    <button class="on" data-t="sCat">Catálogo</button>
+    <button data-t="sCont" id="tCont" hidden>Conteo</button>
+    <button data-t="sDif" id="tDif" hidden>Diferencias</button>
+  </nav>
+  <main>
+    <div id="sCat">
+      <div class="bar">
+        <input id="q" type="search" placeholder="Buscar por código, descripción o ubicación…">
+        <select id="fUbi"><option value="">Todas las ubicaciones</option></select>
+      </div>
+      <div class="meta" id="estado"></div>
+      <div class="wrap"><table>
+        <thead><tr>
+          <th class="foto">Foto</th><th data-k="codigo">Código</th><th data-k="descripcion">Descripción</th>
+          <th data-k="cantidad" class="n">Cantidad disponible</th><th data-k="unidad">Unidad de medida</th><th data-k="ubicacion">Ubicación</th>
+        </tr></thead>
+        <tbody id="cuerpo"></tbody>
+      </table></div>
+      <p style="text-align:center"><button class="sec" id="bMas" hidden>Ver más</button></p>
+    </div>
+
+    <div id="sCont" hidden>
+      <div class="row2"><select id="cUbi"><option value="">Elige la ubicación a contar…</option></select><button class="sec" id="bCargarC">Cargar</button></div>
+      <div id="cPanel" hidden>
+        <div class="wrap"><table>
+          <thead><tr><th>Código</th><th>Descripción</th><th class="n">Según sistema</th><th>Unidad</th><th class="n">Cantidad contada</th></tr></thead>
+          <tbody id="cCuerpo"></tbody>
+        </table></div>
+        <div class="extra">
+          <input id="xCod" list="codigos" placeholder="Código no listado"><input id="xDes" placeholder="Descripción"><input id="xCan" type="number" step="any" placeholder="Cantidad"><button class="sec" id="bAdd">Agregar</button>
+        </div>
+        <datalist id="codigos"></datalist>
+        <button id="bGuardar">Guardar conteo</button>
+        <div class="msg" id="cMsg"></div>
+        <p class="meta">Deja en blanco lo que no contaste. Un 0 significa que no hay nada.</p>
+      </div>
+    </div>
+
+    <div id="sDif" hidden>
+      <div class="row2"><label><input type="checkbox" id="soloDif" checked style="width:auto"> Solo con diferencia</label><button class="sec" id="bCsv">Descargar CSV</button></div>
+      <div class="meta" id="dEstado"></div>
+      <div class="wrap"><table>
+        <thead><tr><th>Fecha</th><th>Ubicación</th><th>Código</th><th>Descripción</th><th class="n">Sistema</th><th class="n">Contada</th><th class="n">Dif.</th><th>Contó</th></tr></thead>
+        <tbody id="dCuerpo"></tbody>
+      </table></div>
+    </div>
+  </main>
+</section>
+
+<div id="visor" hidden role="dialog" aria-modal="true" aria-label="Foto del producto">
+  <button type="button" aria-label="Cerrar">✕</button>
+  <img alt="">
+  <p></p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SUPABASE_URL = "https://pilozfeyqplsymydcxzx.supabase.co";
+const SUPABASE_KEY = "sb_publishable_h3PAaivncglPQRLIo1UStA_kDv1og6H";
+
+function deviceId(){
+  let id = localStorage.getItem("device_id");
+  if (!id) { id = crypto.randomUUID(); localStorage.setItem("device_id", id); }
+  return id;
+}
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+  global: { headers: { "x-device-id": deviceId() } }
+});
+
+const $ = id => document.getElementById(id);
+const norm = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fecha = s => new Date(s).toLocaleString("es-CO");
+// ---- Fotos de productos (Supabase Storage, bucket público PRODUCTOS) ----
+const FOTOS_URL = SUPABASE_URL + "/storage/v1/object/public/PRODUCTOS/";
+const fotoUrl = c => FOTOS_URL + encodeURIComponent(String(c ?? "").trim()) + ".jpg";
+const SIN_FOTO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-8 9"/><path d="M3 3l18 18"/></svg>';
+const sinFoto = new Set();
+function miniatura(r){
+  const c = String(r.codigo ?? "").trim();
+  if (!c || sinFoto.has(c)) return `<span class="thumb" title="Sin imagen">${SIN_FOTO}</span>`;
+  return `<button type="button" class="thumb" data-foto="${esc(c)}" data-des="${esc(r.descripcion)}" title="Ver foto"><img src="${esc(fotoUrl(c))}" alt="${esc(c)}" loading="lazy" decoding="async"></button>`;
+}
+// Si la foto no existe o falla, se reemplaza por el ícono y se recuerda para no volver a pedirla.
+document.addEventListener("error", e => {
+  const img = e.target, b = img.tagName === "IMG" && img.parentElement;
+  if (!b || !b.matches("button.thumb")) return;
+  sinFoto.add(b.dataset.foto);
+  const s = document.createElement("span");
+  s.className = "thumb"; s.title = "Sin imagen"; s.innerHTML = SIN_FOTO;
+  b.replaceWith(s);
+}, true);
+function verFoto(b){
+  const v = $("visor"), img = v.querySelector("img");
+  img.src = fotoUrl(b.dataset.foto); img.alt = b.dataset.foto;
+  v.querySelector("p").textContent = b.dataset.foto + (b.dataset.des ? " · " + b.dataset.des : "");
+  v.hidden = false; v.querySelector("button").focus();
+}
+function cerrarFoto(){ $("visor").hidden = true; $("visor").querySelector("img").removeAttribute("src"); }
+
+let datos = [], conteos = [], rol = "consulta", orden = { k: "codigo", d: 1 }, tope = 50, filasC = [];
+
+function vista(app){ $("vLogin").hidden = app; $("vApp").hidden = !app; }
+
+async function entrar(){
+  $("err").textContent = "";
+  const { error } = await sb.auth.signInWithPassword({ email: $("mail").value.trim(), password: $("pass").value });
+  if (error) { $("err").textContent = "Usuario o contraseña incorrectos."; return; }
+  abrir();
+}
+
+async function abrir(){
+  const { data: ok, error: eDev } = await sb.rpc("registrar_dispositivo", { p_device: deviceId() });
+  if (eDev || !ok) {
+    await sb.auth.signOut(); datos = []; vista(false);
+    $("err").textContent = eDev
+      ? "No se pudo verificar el dispositivo. Avisa al administrador."
+      : "Este dispositivo está pendiente de aprobación por el administrador.";
+    return;
+  }
+  vista(true);
+  const { data: { user } } = await sb.auth.getUser();
+  $("quien").textContent = "· " + user.email;
+  const { data } = await sb.from("perfiles").select("rol").eq("email", user.email.toLowerCase()).maybeSingle();
+  rol = data ? data.rol : "consulta";
+  $("tCont").hidden = !(rol === "contador" || rol === "admin");
+  $("tDif").hidden = rol !== "admin";
+  await cargar();
+}
+
+async function cargar(){
+  $("estado").textContent = "Cargando…"; datos = [];
+  for (let d = 0; ; d += 1000) {
+    const { data, error } = await sb.from("inventario").select("*").order("codigo").range(d, d + 999);
+    if (error) { $("estado").textContent = "Error: " + error.message; return; }
+    datos = datos.concat(data);
+    if (data.length < 1000) break;
+  }
+  const ubis = [...new Set(datos.map(r => r.ubicacion))].sort();
+  for (const id of ["fUbi", "cUbi"]) {
+    const s = $(id), p = s.options[0].outerHTML;
+    s.innerHTML = p + ubis.map(u => `<option>${esc(u)}</option>`).join("");
+  }
+  $("codigos").innerHTML = [...new Set(datos.map(r => r.codigo))].map(c => `<option value="${esc(c)}">`).join("");
+  tope = 50; pintar();
+}
+
+function pintar(){
+  const t = norm($("q").value).split(/\s+/).filter(Boolean), u = $("fUbi").value;
+  let f = datos.filter(r => (!u || r.ubicacion === u) && t.every(x => norm(r.codigo + " " + r.descripcion + " " + r.ubicacion).includes(x)));
+  const k = orden.k;
+  f.sort((a, b) => (k === "cantidad" ? a[k] - b[k] : String(a[k]).localeCompare(String(b[k]), "es", { numeric: true })) * orden.d);
+  $("cuerpo").innerHTML = f.slice(0, tope).map(r =>
+    `<tr><td data-label="Foto" class="foto">${miniatura(r)}</td><td data-label="Código">${esc(r.codigo)}</td><td data-label="Descripción" style="min-width:220px">${esc(r.descripcion)}</td><td data-label="Cantidad" class="n">${esc(r.cantidad)}</td><td data-label="Unidad">${esc(r.unidad)}</td><td data-label="Ubicación">${esc(r.ubicacion)}</td></tr>`).join("");
+  $("bMas").hidden = f.length <= tope;
+  const ult = datos.reduce((m, r) => r.actualizado > m ? r.actualizado : m, "");
+  $("estado").textContent = f.length + " resultados" + (ult ? " · Actualizado: " + fecha(ult) : "");
+}
+
+// ---- Conteo ----
+function cargarConteo(){
+  const u = $("cUbi").value; if (!u) return;
+  filasC = datos.filter(r => r.ubicacion === u).map(r => ({ codigo: r.codigo, descripcion: r.descripcion, unidad: r.unidad, sis: Number(r.cantidad) }));
+  $("cPanel").hidden = false; $("cMsg").textContent = ""; pintarC();
+}
+function pintarC(){
+  $("cCuerpo").innerHTML = filasC.map((r, i) =>
+    `<tr><td data-label="Código">${esc(r.codigo)}</td><td data-label="Descripción">${esc(r.descripcion)}</td><td data-label="Según sistema" class="n">${r.sis}</td><td data-label="Unidad">${esc(r.unidad)}</td><td data-label="Contada" class="n"><input type="number" step="any" min="0" data-i="${i}" value="${r.cnt ?? ""}"></td></tr>`).join("");
+}
+function agregar(){
+  const c = $("xCod").value.trim(), n = $("xCan").value;
+  if (!c || n === "") return;
+  const ref = datos.find(r => r.codigo === c);
+  const ex = filasC.find(r => r.codigo === c);
+  if (ex) ex.cnt = Number(n);
+  else filasC.push({ codigo: c, descripcion: $("xDes").value.trim() || (ref ? ref.descripcion : ""), unidad: ref ? ref.unidad : "Unidad", sis: 0, cnt: Number(n) });
+  $("xCod").value = $("xDes").value = $("xCan").value = ""; pintarC();
+}
+async function guardar(){
+  document.querySelectorAll("#cCuerpo input").forEach(i => { filasC[i.dataset.i].cnt = i.value === "" ? undefined : Number(i.value); });
+  const u = $("cUbi").value;
+  const filas = filasC.filter(r => r.cnt !== undefined).map(r => ({ ubicacion: u, codigo: r.codigo, descripcion: r.descripcion, unidad: r.unidad, cantidad_sistema: r.sis, cantidad_contada: r.cnt }));
+  if (!filas.length) { $("cMsg").textContent = "No has escrito ninguna cantidad."; return; }
+  const { error } = await sb.from("conteos").insert(filas);
+  if (error) { $("cMsg").textContent = "Error al guardar: " + error.message; return; }
+  const d = filas.filter(r => r.cantidad_contada !== r.cantidad_sistema).length;
+  $("cMsg").textContent = "Conteo guardado: " + filas.length + " renglones, " + d + " con diferencia.";
+  filasC = []; $("cPanel").hidden = true; $("cUbi").value = "";
+}
+
+// ---- Diferencias (admin) ----
+async function cargarDif(){
+  $("dEstado").textContent = "Cargando…";
+  const { data, error } = await sb.from("conteos").select("*").order("contado_en", { ascending: false }).limit(1000);
+  if (error) { $("dEstado").textContent = "Error: " + error.message; return; }
+  conteos = data; pintarDif();
+}
+function difFiltrada(){ return conteos.filter(r => !$("soloDif").checked || Number(r.diferencia) !== 0); }
+function pintarDif(){
+  const f = difFiltrada();
+  $("dCuerpo").innerHTML = f.map(r => { const d = Number(r.diferencia);
+    return `<tr><td data-label="Fecha">${fecha(r.contado_en)}</td><td data-label="Ubicación">${esc(r.ubicacion)}</td><td data-label="Código">${esc(r.codigo)}</td><td data-label="Descripción">${esc(r.descripcion)}</td><td data-label="Sistema" class="n">${esc(r.cantidad_sistema)}</td><td data-label="Contada" class="n">${esc(r.cantidad_contada)}</td><td data-label="Dif." class="n ${d > 0 ? "pos" : d < 0 ? "neg" : ""}">${d > 0 ? "+" : ""}${d}</td><td data-label="Contó">${esc(r.contado_por)}</td></tr>`; }).join("");
+  $("dEstado").textContent = f.length + " renglones (últimos 1000 conteos)";
+}
+function csv(){
+  const h = ["Fecha","Ubicacion","Codigo","Descripcion","Sistema","Contada","Diferencia","Conto"];
+  const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  const L = [h.join(";")].concat(difFiltrada().map(r => [fecha(r.contado_en), r.ubicacion, r.codigo, r.descripcion, r.cantidad_sistema, r.cantidad_contada, r.diferencia, r.contado_por].map(q).join(";")));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + L.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+  a.download = "conteos.csv"; a.click();
+}
+
+// ---- Eventos ----
+$("bIn").onclick = entrar;
+$("pass").onkeydown = e => { if (e.key === "Enter") entrar(); };
+$("bOut").onclick = async () => { await sb.auth.signOut(); datos = []; vista(false); };
+$("q").oninput = () => { tope = 50; pintar(); };
+$("fUbi").onchange = () => { tope = 50; pintar(); };
+$("bMas").onclick = () => { tope += 100; pintar(); };
+document.querySelectorAll("th[data-k]").forEach(th => th.onclick = () => {
+  orden = { k: th.dataset.k, d: orden.k === th.dataset.k ? -orden.d : 1 }; pintar(); });
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  for (const s of ["sCat", "sCont", "sDif"]) $(s).hidden = s !== b.dataset.t;
+  if (b.dataset.t === "sDif") cargarDif();
+});
+$("bCargarC").onclick = cargarConteo; $("bAdd").onclick = agregar; $("bGuardar").onclick = guardar;
+$("xCod").onchange = () => { const r = datos.find(x => x.codigo === $("xCod").value.trim()); if (r && !$("xDes").value) $("xDes").value = r.descripcion; };
+$("cuerpo").onclick = e => { const b = e.target.closest("button.thumb"); if (b) verFoto(b); };
+$("visor").onclick = cerrarFoto;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("visor").hidden) cerrarFoto(); });
+$("soloDif").onchange = pintarDif; $("bCsv").onclick = csv;
+sb.auth.getSession().then(({ data }) => data.session ? abrir() : vista(false));
+</script>
+</body>
+</html>
