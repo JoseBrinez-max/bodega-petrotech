@@ -341,17 +341,17 @@ function renderizarSvg(textoSvg){
   aplicarZoom();
   $("pEstado").textContent = "Plano listo. Haz clic en cualquier estante o busca por ubicación/artículo.";
 
-  svgEl.querySelectorAll("[id], text, tspan").forEach(el => {
+  svgEl.querySelectorAll("text, tspan, [id]").forEach(el => {
     el.style.cursor = "pointer";
     el.addEventListener("click", e => {
       e.stopPropagation();
-      const textoVisible = (el.textContent || "").trim();
-      const esAutoId = !el.id || /^(tspan|text|rect|path|g|layer|svg)\d*$/i.test(el.id);
-      const ubiFinal = (esAutoId && textoVisible) ? textoVisible : el.id;
+      const txt = (el.textContent || "").replace(/\s+/g, " ").trim();
+      const esAuto = !el.id || /^(tspan|text|rect|path|g|layer|svg|use|image)/i.test(el.id);
+      const ubiFinal = (esAuto && txt && txt.length <= 35) ? txt : (txt || el.id);
       if (ubiFinal) seleccionarUbicacionPlano(ubiFinal);
     });
   });
-
+}
 
 function limpiarResaltadoSvg(){
   const svgEl = $("svgContenedor").querySelector("svg");
@@ -364,14 +364,16 @@ function limpiarResaltadoSvg(){
 function buscarElementoSvgPorNombre(nombreUbi){
   const svgEl = $("svgContenedor").querySelector("svg");
   if (!svgEl || !nombreUbi) return null;
-  const buscado = norm(nombreUbi).trim();
-  try {
-    const exacto = svgEl.querySelector(`[id="${CSS.escape(nombreUbi)}"]`);
-    if (exacto) return exacto;
-  } catch(_) {}
-  const todos = [...svgEl.querySelectorAll("[id]")];
-  return todos.find(el => norm(el.id).replace(/[-_\s]/g, "") === buscado.replace(/[-_\s]/g, "")) || null;
+  const buscado = norm(nombreUbi).replace(/[-_\s]/g, "");
+  if (!buscado) return null;
+  const todos = [...svgEl.querySelectorAll("[id], text, tspan")];
+  return todos.find(el => {
+    const idNorm = norm(el.id).replace(/[-_\s]/g, "");
+    const txtNorm = norm(el.textContent).replace(/[-_\s]/g, "");
+    return (idNorm && idNorm === buscado) || (txtNorm && txtNorm === buscado);
+  }) || null;
 }
+
 
 function seleccionarUbicacionPlano(ubi){
   limpiarResaltadoSvg();
