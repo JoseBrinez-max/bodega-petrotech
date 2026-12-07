@@ -376,6 +376,7 @@ function buscarElementoSvgPorNombre(nombreUbi){
 
 
 $("pListaItems").onclick = e => { const b = e.target.closest("button.thumb"); if (b) { e.stopPropagation(); verFoto(b); } };
+
 function aplicarZoom(){
   const svgEl = $("svgContenedor").querySelector("svg");
   if (svgEl) svgEl.style.transform = `scale(${zoomNivel})`;
