@@ -206,7 +206,7 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
       <div class="row2"><select id="cUbi"><option value="">Elige la ubicación a contar…</option></select><button class="sec" id="bCargarC">Cargar</button></div>
       <div id="cPanel" hidden>
         <div class="wrap"><table>
-          <thead><tr><th>Código</th><th>Descripción</th><th class="n">Según sistema</th><th>Unidad</th><th class="n">Cantidad contada</th></tr></thead>
+                  <thead><tr><th style="width:76px">Foto</th><th>Código</th><th>Descripción</th><th class="n">Según sistema</th><th>Unidad</th><th class="n">Cantidad contada</th></tr></thead>
           <tbody id="cCuerpo"></tbody>
         </table></div>
         <div class="extra">
@@ -644,12 +644,17 @@ function filtrarEnPlano(){
 
 function cargarConteo(){
   const u = $("cUbi").value; if (!u) return;
-  filasC = datos.filter(r => r.ubicacion === u).map(r => ({ codigo: r.codigo, descripcion: r.descripcion, unidad: r.unidad, sis: Number(r.cantidad) }));
+  filasC = datos.filter(r => r.ubicacion === u).map(r => ({
+    codigo: r.codigo, descripcion: r.descripcion, unidad: r.unidad, sis: Number(r.cantidad),
+    foto: r.foto, imagen: r.imagen, imagen_url: r.imagen_url, url_foto: r.url_foto
+  }));
   $("cPanel").hidden = false; $("cMsg").textContent = ""; pintarC();
 }
 function pintarC(){
-  $("cCuerpo").innerHTML = filasC.map((r, i) =>
-    `<tr><td data-label="Código">${esc(r.codigo)}</td><td data-label="Descripción">${esc(r.descripcion)}</td><td data-label="Según sistema" class="n">${r.sis}</td><td data-label="Unidad">${esc(r.unidad)}</td><td data-label="Contada" class="n"><input type="number" step="any" min="0" data-i="${i}" value="${r.cnt ?? ""}"></td></tr>`).join("");
+  $("cCuerpo").innerHTML = filasC.map((r, i) => {
+    const thumb = miniatura(r).replace('class="thumb"', 'class="thumb" style="width:60px;height:60px"');
+    return `<tr><td data-label="Foto">${thumb}</td><td data-label="Código">${esc(r.codigo)}</td><td data-label="Descripción">${esc(r.descripcion)}</td><td data-label="Según sistema" class="n">${r.sis}</td><td data-label="Unidad">${esc(r.unidad)}</td><td data-label="Contada" class="n"><input type="number" step="any" min="0" data-i="${i}" value="${r.cnt ?? ""}"></td></tr>`;
+  }).join("");
 }
 function agregar(){
   const c = $("xCod").value.trim(), n = $("xCan").value;
@@ -657,7 +662,11 @@ function agregar(){
   const ref = datos.find(r => r.codigo === c);
   const ex = filasC.find(r => r.codigo === c);
   if (ex) ex.cnt = Number(n);
-  else filasC.push({ codigo: c, descripcion: $("xDes").value.trim() || (ref ? ref.descripcion : ""), unidad: ref ? ref.unidad : "Unidad", sis: 0, cnt: Number(n) });
+  else filasC.push({
+    codigo: c, descripcion: $("xDes").value.trim() || (ref ? ref.descripcion : ""),
+    unidad: ref ? ref.unidad : "Unidad", sis: 0, cnt: Number(n),
+    foto: ref?.foto, imagen: ref?.imagen, imagen_url: ref?.imagen_url, url_foto: ref?.url_foto
+  });
   $("xCod").value = $("xDes").value = $("xCan").value = ""; pintarC();
 }
 async function guardar(){
