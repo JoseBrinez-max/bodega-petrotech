@@ -667,7 +667,7 @@ function actualizarProgresoC(){
 function pintarC(){
   $("cCuerpo").innerHTML = filasC.map((r, i) => {
     const thumb = miniatura(r).replace('class="thumb"', 'class="thumb" style="width:60px;height:60px"');
-    return `<tr><td data-label="Foto">${thumb}</td><td data-label="Código">${esc(r.codigo)}</td><td data-label="Descripción">${esc(r.descripcion)}</td><td data-label="Según sistema" class="n">${r.sis}</td><td data-label="Unidad">${esc(r.unidad)}</td><td data-label="Contada" class="n"><div class="cnt-step"><button type="button" class="btn-step" data-i="${i}" data-d="-1">−</button><input type="number" step="any" min="0" data-i="${i}" value="${r.cnt ?? ""}"><button type="button" class="btn-step" data-i="${i}" data-d="1">+</button></div></td></tr>`;
+    return `<tr><td data-label="Foto">${thumb}</td><td data-label="Código">${esc(r.codigo)}</td><td data-label="Descripción">${esc(r.descripcion)}</td><td data-label="Según sistema" class="n">${r.sis}</td><td data-label="Unidad">${esc(r.unidad)}</td><td data-label="Contada" class="n"><div class="cnt-step"><button type="button" class="btn-step" data-i="${i}" data-d="-1">−</button><button type="button" class="btn-step" data-i="${i}" data-ok="1" style="color:var(--ok)" title="Confirmar cantidad del sistema">✓</button><input type="number" step="any" min="0" data-i="${i}" value="${r.cnt ?? ""}"><button type="button" class="btn-step" data-i="${i}" data-d="1">+</button></div></td></tr>`;
   }).join("");
   actualizarProgresoC();
 }
@@ -769,9 +769,16 @@ $("cCuerpo").onclick = e => {
   if (b) { verFoto(b); return; }
   const s = e.target.closest("button.btn-step");
   if (s) {
-    const idx = Number(s.dataset.i);
+      const idx = Number(s.dataset.i);
     const inp = $("cCuerpo").querySelector(`input[data-i="${idx}"]`);
-    const actual = inp.value === "" ? 0 : Number(inp.value);
+    if (s.dataset.ok) {
+      const sis = filasC.at(idx).sis;
+      inp.value = sis;
+      filasC.at(idx).cnt = sis;
+      actualizarProgresoC();
+      return;
+    }
+    const actual = inp.value === "" ? filasC.at(idx).sis : Number(inp.value);
     const nuevo = Math.max(0, actual + Number(s.dataset.d));
     inp.value = nuevo;
     filasC.at(idx).cnt = nuevo;
