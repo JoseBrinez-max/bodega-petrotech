@@ -62,7 +62,14 @@ td.n{font-weight:600}
 .err{color:var(--bad);min-height:18px;margin:8px 0}
 .row2{display:grid;grid-template-columns:1fr auto;gap:10px;margin-bottom:10px}
 .extra{display:grid;grid-template-columns:1fr 2fr 1fr auto;gap:8px;margin:14px 0}
-td input{width:110px;text-align:right}
+td input{width:76px;text-align:center;font-weight:700;padding:8px 6px}
+.cnt-step{display:inline-flex;align-items:center;gap:6px;justify-content:flex-end}
+.btn-step{background:var(--bg);color:var(--tx);border:1px solid var(--br);width:36px;height:36px;padding:0;font-size:18px;font-weight:800;border-radius:8px;display:inline-flex;align-items:center;justify-content:center}
+.btn-step:hover{border-color:var(--ac);background:var(--ac);color:#fff}
+.cnt-prog{background:var(--card);border:1px solid var(--br);border-radius:10px;padding:10px 14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;font-weight:600}
+.cnt-bar-bg{flex:1;height:8px;background:var(--bg);border-radius:99px;overflow:hidden;border:1px solid var(--br)}
+.cnt-bar-fill{height:100%;background:var(--ok);width:0%;transition:width .25s ease}
+
 .msg{margin:10px 0;font-weight:600}
 
 .thumb{width:96px;height:96px;flex:none;border-radius:10px;border:1px solid var(--br);background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--mut)}
@@ -205,6 +212,7 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
     <div id="sCont" hidden>
       <div class="row2"><select id="cUbi"><option value="">Elige la ubicación a contar…</option></select><button class="sec" id="bCargarC">Cargar</button></div>
       <div id="cPanel" hidden>
+        <div class="cnt-prog"><span id="cProgTxt">Contados: 0 de 0</span><div class="cnt-bar-bg"><div class="cnt-bar-fill" id="cProgBar"></div></div></div>
         <div class="wrap"><table>
                   <thead><tr><th style="width:76px">Foto</th><th>Código</th><th>Descripción</th><th class="n">Según sistema</th><th>Unidad</th><th class="n">Cantidad contada</th></tr></thead>
           <tbody id="cCuerpo"></tbody>
@@ -650,12 +658,20 @@ function cargarConteo(){
   }));
   $("cPanel").hidden = false; $("cMsg").textContent = ""; pintarC();
 }
+function actualizarProgresoC(){
+  const total = filasC.length;
+  const contados = filasC.filter(r => r.cnt !== undefined && r.cnt !== "").length;
+  $("cProgTxt").textContent = `Contados: ${contados} de ${total}`;
+  $("cProgBar").style.width = total ? `${Math.round((contados / total) * 100)}%` : "0%";
+}
 function pintarC(){
   $("cCuerpo").innerHTML = filasC.map((r, i) => {
     const thumb = miniatura(r).replace('class="thumb"', 'class="thumb" style="width:60px;height:60px"');
-    return `<tr><td data-label="Foto">${thumb}</td><td data-label="Código">${esc(r.codigo)}</td><td data-label="Descripción">${esc(r.descripcion)}</td><td data-label="Según sistema" class="n">${r.sis}</td><td data-label="Unidad">${esc(r.unidad)}</td><td data-label="Contada" class="n"><input type="number" step="any" min="0" data-i="${i}" value="${r.cnt ?? ""}"></td></tr>`;
+    return `<tr><td data-label="Foto">${thumb}</td><td data-label="Código">${esc(r.codigo)}</td><td data-label="Descripción">${esc(r.descripcion)}</td><td data-label="Según sistema" class="n">${r.sis}</td><td data-label="Unidad">${esc(r.unidad)}</td><td data-label="Contada" class="n"><div class="cnt-step"><button type="button" class="btn-step" data-i="${i}" data-d="-1">−</button><input type="number" step="any" min="0" data-i="${i}" value="${r.cnt ?? ""}"><button type="button" class="btn-step" data-i="${i}" data-d="1">+</button></div></td></tr>`;
   }).join("");
+  actualizarProgresoC();
 }
+
 function agregar(){
   const c = $("xCod").value.trim(), n = $("xCan").value;
   if (!c || n === "") return;
@@ -748,6 +764,27 @@ $("zReset").onclick = resetearPanZoom;
 $("bCargarC").onclick = cargarConteo; $("bAdd").onclick = agregar; $("bGuardar").onclick = guardar;
 $("xCod").onchange = () => { const r = datos.find(x => x.codigo === $("xCod").value.trim()); if (r && !$("xDes").value) $("xDes").value = r.descripcion; };
 $("cuerpo").onclick = e => { const b = e.target.closest("button.thumb"); if (b) verFoto(b); };
+$("cCuerpo").onclick = e => {
+  const b = e.target.closest("button.thumb");
+  if (b) { verFoto(b); return; }
+  const s = e.target.closest("button.btn-step");
+  if (s) {
+    const idx = Number(s.dataset.i);
+    const inp = $("cCuerpo").querySelector(`input[data-i="${idx}"]`);
+    const actual = inp.value === "" ? 0 : Number(inp.value);
+    const nuevo = Math.max(0, actual + Number(s.dataset.d));
+    inp.value = nuevo;
+    filasC.at(idx).cnt = nuevo;
+    actualizarProgresoC();
+  }
+};
+$("cCuerpo").oninput = e => {
+  if (e.target.matches("input[data-i]")) {
+    const idx = Number(e.target.dataset.i);
+    filasC.at(idx).cnt = e.target.value === "" ? undefined : Number(e.target.value);
+    actualizarProgresoC();
+  }
+};
 $("pListaItems").onclick = e => {
   const b = e.target.closest("button.thumb");
   if (b) { e.stopPropagation(); verFoto(b); return; }
