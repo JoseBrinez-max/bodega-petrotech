@@ -667,7 +667,7 @@ function actualizarProgresoC(){
 function pintarC(){
   $("cCuerpo").innerHTML = filasC.map((r, i) => {
     const thumb = miniatura(r).replace('class="thumb"', 'class="thumb" style="width:60px;height:60px"');
-    return `<tr><td data-label="Foto">${thumb}</td><td data-label="Código">${esc(r.codigo)}</td><td data-label="Descripción">${esc(r.descripcion)}</td><td data-label="Según sistema" class="n">${r.sis}</td><td data-label="Unidad">${esc(r.unidad)}</td><td data-label="Contada" class="n"><div class="cnt-step"><button type="button" class="btn-step" data-i="${i}" data-d="-1">−</button><button type="button" class="btn-step" data-i="${i}" data-ok="1" style="color:var(--ok)" title="Confirmar cantidad del sistema">✓</button><input type="number" step="any" min="0" data-i="${i}" value="${r.cnt ?? ""}"><button type="button" class="btn-step" data-i="${i}" data-d="1">+</button></div></td></tr>`;
+    return `<tr><td data-label="Foto">${thumb}</td><td data-label="Código">${esc(r.codigo)}</td><td data-label="Descripción">${esc(r.descripcion)}</td><td data-label="Según sistema" class="n">${r.sis}</td><td data-label="Unidad">${esc(r.unidad)}</td><td data-label="Contada" class="n"><div class="cnt-step"><button type="button" class="btn-step" data-i="${i}" data-d="-1">−</button><input type="number" step="any" min="0" data-i="${i}" value="${r.cnt ?? ""}"><button type="button" class="btn-step" data-i="${i}" data-d="1">+</button><button type="button" class="btn-step" data-i="${i}" data-ok="1" style="color:var(--ok);font-size:12px;padding:0 8px;width:auto" title="Confirmar cantidad del sistema">OK</button></div></td></tr>`;
   }).join("");
   actualizarProgresoC();
 }
