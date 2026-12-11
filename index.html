@@ -128,6 +128,7 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
  td input{width:120px}
 }
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body>
 
@@ -228,7 +229,7 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
     </div>
 
     <div id="sDif" hidden>
-      <div class="row2"><label><input type="checkbox" id="soloDif" checked style="width:auto"> Solo con diferencia</label><button class="sec" id="bCsv">Descargar CSV</button></div>
+ <div class="row2"><label><input type="checkbox" id="soloDif" checked style="width:auto"> Solo con diferencia</label><div style="display:flex;gap:8px"><button class="sec" id="bCsv">Descargar CSV</button><button id="bXlsx" onclick="descargarExcelDiferencias()" style="background:#1D6F42;color:#fff;border:none;border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:bold">Descargar Excel</button></div></div>
       <div class="meta" id="dEstado"></div>
       <div class="wrap"><table>
         <thead><tr><th>Fecha</th><th>Ubicación</th><th>Código</th><th>Descripción</th><th class="n">Sistema</th><th class="n">Contada</th><th class="n">Dif.</th><th>Contó</th></tr></thead>
@@ -803,6 +804,59 @@ $("visor").onclick = cerrarFoto;
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("visor").hidden) cerrarFoto(); });
 $("soloDif").onchange = pintarDif; $("bCsv").onclick = csv;
 sb.auth.getSession().then(({ data }) => data.session ? abrir() : vista(false));
+$("soloDif").onchange = pintarDif; $("bCsv").onclick = csv;
+sb.auth.getSession().then(({ data }) => data.session ? abrir() : vista(false));
+
+function descargarExcelDiferencias() {
+  const tabla = document.querySelector('#sDif table');
+  if (!tabla) return;
+
+  const datos = [];
+  const filas = tabla.querySelectorAll('tr');
+
+  filas.forEach((fila, index) => {
+    if (fila.style.display === 'none') return;
+
+    const celdas = fila.querySelectorAll('th, td');
+    const filaDatos = [];
+
+    celdas.forEach((celda, colIndex) => {
+      if (colIndex > 7) return;
+      const texto = celda.innerText.trim();
+
+      if (index > 0 && [4, 5, 6].includes(colIndex) && texto !== '' && !isNaN(Number(texto))) {
+        filaDatos.push(Number(texto));
+      } else {
+        filaDatos.push(texto);
+      }
+    });
+
+    if (filaDatos.length > 0) datos.push(filaDatos);
+  });
+
+  if (datos.length <= 1) {
+    alert('No hay diferencias visibles para exportar.');
+    return;
+  }
+
+  const hoja = XLSX.utils.aoa_to_sheet(datos);
+  hoja['!cols'] = [
+    { wch: 18 },
+    { wch: 14 },
+    { wch: 16 },
+    { wch: 42 },
+    { wch: 12 },
+    { wch: 12 },
+    { wch: 12 },
+    { wch: 24 }
+  ];
+
+  const libro = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(libro, hoja, 'Diferencias');
+
+  const hoy = new Date().toISOString().slice(0, 10);
+  XLSX.writeFile(libro, `Diferencias_Petrotech_${hoy}.xlsx`);
+}
 </script>
 </body>
 </html>
