@@ -166,15 +166,12 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
   filter: drop-shadow(0 8px 20px rgba(15, 23, 42, 0.10));
 }
 
-/* Suavizar formas y quitar apariencia rígida de celdas de Excel */
 #svgContenedor svg rect,
 #svgContenedor svg path,
 #svgContenedor svg polygon {
-  stroke: #94a3b8 !important;
-  stroke-width: 0.45px !important;
   stroke-linejoin: round;
   stroke-linecap: round;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: fill 0.2s ease, stroke 0.2s ease;
 }
 
 /* Tipografía nítida con halo de lectura */
@@ -187,19 +184,6 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
   stroke: rgba(255, 255, 255, 0.92);
   stroke-width: 3px;
   stroke-linejoin: round;
-}
-
-/* Adaptación automática si usas modo oscuro */
-@media (prefers-color-scheme: dark) {
-  #svgContenedor svg rect,
-  #svgContenedor svg path,
-  #svgContenedor svg polygon {
-    stroke: #475569 !important;
-  }
-  #svgContenedor svg text {
-    fill: #f1f5f9 !important;
-    stroke: rgba(15, 23, 42, 0.92);
-  }
 }
 
 #svgContenedor svg .svg-zona-activa {
