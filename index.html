@@ -541,11 +541,13 @@ function renderizarSvg(textoSvg){
   svgEl.style.width = "100%";
   svgEl.style.height = "100%";
   resetearPanZoom();
-   svgEl.querySelectorAll("rect").forEach(r => {
-    const fill = (r.getAttribute("fill") || r.style.fill || "").toLowerCase();
-    if (fill && fill !== "none" && fill !== "transparent" && fill !== "#ffffff" && fill !== "rgb(255, 255, 255)") {
-      r.style.stroke = "none";
-    }
+    svgEl.querySelectorAll("path, line").forEach(el => {
+    try {
+      const box = el.getBBox();
+      if (box.height <= 3 && box.width > 40) {
+        el.style.display = "none";
+      }
+    } catch (e) {}
   });
   $("pEstado").textContent = "Plano listo. Toca un botón de ubicación o navega libremente en el mapa.";
 
