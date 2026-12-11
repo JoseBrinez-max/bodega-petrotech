@@ -202,10 +202,6 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
   }
 }
 
-/* Brillo interactivo solo al pasar el ratón o seleccionar */
-#svgContenedor svg [data-ubi]:hover {
-  filter: brightness(1.06) drop-shadow(0 0 8px rgba(245, 130, 32, 0.65));
-}
 #svgContenedor svg .svg-zona-activa {
   fill: rgba(245, 130, 32, 0.28) !important;
   stroke: #f58220 !important;
@@ -545,6 +541,10 @@ function renderizarSvg(textoSvg){
   svgEl.style.width = "100%";
   svgEl.style.height = "100%";
   resetearPanZoom();
+  svgEl.querySelectorAll("path, line").forEach(el => {
+    const box = el.getBBox ? el.getBBox() : null;
+    if (box && box.height < 2 && box.width > 120) el.style.display = "none";
+  });
   $("pEstado").textContent = "Plano listo. Toca un botón de ubicación o navega libremente en el mapa.";
 
   svgEl.querySelectorAll("rect").forEach(r => {
