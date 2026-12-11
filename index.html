@@ -541,11 +541,13 @@ function renderizarSvg(textoSvg){
   svgEl.style.width = "100%";
   svgEl.style.height = "100%";
   resetearPanZoom();
-  // Ocultar líneas de cuadrícula gris claro exportadas por Excel
-  svgEl.querySelectorAll("path, line, polyline").forEach(el => {
-    const st = (el.getAttribute("stroke") || el.style.stroke || "").replace(/\s+/g, "").toLowerCase();
-    if (["#d9d9d9", "#bfbfbf", "#e0e0e0", "#cccccc", "#d0d7de", "#e5e7eb", "rgb(217,217,217)", "rgb(191,191,191)", "rgb(224,224,224)"].includes(st)) {
-      el.style.display = "none";
+  // Sellar micro-rendijas entre tiras de relleno exportadas por Excel/PDF
+  svgEl.querySelectorAll("path").forEach(el => {
+    const fill = el.style.fill || el.getAttribute("fill") || "";
+    const stroke = el.style.stroke || el.getAttribute("stroke") || "";
+    if (fill && fill !== "none" && fill !== "transparent" && stroke === "none") {
+      el.style.stroke = fill;
+      el.style.strokeWidth = "0.8px";
     }
   });
   $("pEstado").textContent = "Plano listo. Toca un botón de ubicación o navega libremente en el mapa.";
