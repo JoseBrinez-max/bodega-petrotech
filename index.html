@@ -228,9 +228,8 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
       </div>
     </div>
 
-    <div id="sDif" hidden>
- <div class="row2"><label><input type="checkbox" id="soloDif" checked style="width:auto"> Solo con diferencia</label><div style="display:flex;gap:8px"><button class="sec" id="bCsv">Descargar CSV</button><button id="bXlsx" onclick="descargarExcelDiferencias()" style="background:#1D6F42;color:#fff;border:none;border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:bold">Descargar Excel</button></div></div>
-      <div class="meta" id="dEstado"></div>
+    <div id="sDif" hidden><div class="row2"><label><input type="checkbox" id="soloDif" checked style="width:auto"> Solo con diferencia</label><button id="bXlsx" onclick="descargarExcelDiferencias()" style="background:#1D6F42;color:#fff;border:none;border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:bold">Descargar Excel</button></div>
+<div class="meta" id="dEstado"></div>
       <div class="wrap"><table>
         <thead><tr><th>Fecha</th><th>Ubicación</th><th>Código</th><th>Descripción</th><th class="n">Sistema</th><th class="n">Contada</th><th class="n">Dif.</th><th>Contó</th></tr></thead>
         <tbody id="dCuerpo"></tbody>
@@ -802,9 +801,7 @@ $("pListaItems").onclick = e => {
 
 $("visor").onclick = cerrarFoto;
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("visor").hidden) cerrarFoto(); });
-$("soloDif").onchange = pintarDif; $("bCsv").onclick = csv;
-sb.auth.getSession().then(({ data }) => data.session ? abrir() : vista(false));
-$("soloDif").onchange = pintarDif; $("bCsv").onclick = csv;
+$("soloDif").onchange = pintarDif;
 sb.auth.getSession().then(({ data }) => data.session ? abrir() : vista(false));
 
 function descargarExcelDiferencias() {
