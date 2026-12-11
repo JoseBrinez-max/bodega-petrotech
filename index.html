@@ -127,19 +127,40 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
  #sCont td::before,#sDif td::before{content:attr(data-label);color:var(--mut);text-align:left}
  td input{width:120px}
 }
-/* === REDISEÑO VISUAL DEL PLANO (ESTILO ARQUITECTÓNICO / CAD) === */
+/* === REDISEÑO VISUAL DEL PLANO (LIMPIO Y NITIDO) === */
 #svgStage {
   background-color: var(--card, #ffffff);
   background-image:
-    linear-gradient(to right, rgba(100, 116, 139, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(100, 116, 139, 0.08) 1px, transparent 1px),
-    linear-gradient(to right, rgba(100, 116, 139, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(100, 116, 139, 0.04) 1px, transparent 1px);
-  background-size: 80px 80px, 80px 80px, 16px 16px, 16px 16px;
+    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
   border-radius: 14px;
   border: 1px solid var(--br, #e2e8f0);
-  box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.05);
 }
+
+/* Mantener los trazos originales de Excel sin forzar bordes de celdas ocultas */
+#svgContenedor svg rect,
+#svgContenedor svg path,
+#svgContenedor svg polygon {
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  transition: fill 0.2s ease, stroke 0.2s ease;
+}
+
+/* Tipografía limpia sin halos gruesos */
+#svgContenedor svg text {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.2px;
+}
+
+/* Resaltado naranja solo cuando seleccionas una ubicación */
+#svgContenedor svg .svg-zona-activa {
+  fill: rgba(245, 130, 32, 0.28) !important;
+  stroke: #f58220 !important;
+  stroke-width: 2px !important;
+}
+
 
 #svgContenedor svg {
   filter: drop-shadow(0 8px 20px rgba(15, 23, 42, 0.10));
