@@ -231,7 +231,7 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
     <div id="sDif" hidden><div class="row2"><label><input type="checkbox" id="soloDif" checked style="width:auto"> Solo con diferencia</label><button id="bXlsx" onclick="descargarExcelDiferencias()" style="background:#1D6F42;color:#fff;border:none;border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:bold">Descargar Excel</button></div>
 <div class="meta" id="dEstado"></div>
       <div class="wrap"><table>
-        <thead><tr><th>Fecha</th><th>Ubicación</th><th>Código</th><th>Descripción</th><th class="n">Sistema</th><th class="n">Contada</th><th class="n">Dif.</th><th>Contó</th></tr></thead>
+            <thead><tr><th style="width:36px;text-align:center"><input type="checkbox" id="chkTodosDif" checked title="Seleccionar o deseleccionar todos" style="width:auto;cursor:pointer"></th><th>Fecha</th><th>Ubicación</th><th>Código</th><th>Descripción</th><th class="n">Sistema</th><th class="n">Contada</th><th class="n">Dif.</th><th>Contó</th></tr></thead>
         <tbody id="dCuerpo"></tbody>
       </table></div>
     </div>
@@ -704,10 +704,14 @@ async function cargarDif(){
   conteos = data; pintarDif();
 }
 function difFiltrada(){ return conteos.filter(r => !$("soloDif").checked || Number(r.diferencia) !== 0); }
+
 function pintarDif(){
   const f = difFiltrada();
-  $("dCuerpo").innerHTML = f.map(r => { const d = Number(r.diferencia);
-    return `<tr><td data-label="Fecha">${fecha(r.contado_en)}</td><td data-label="Ubicación">${esc(r.ubicacion)}</td><td data-label="Código">${esc(r.codigo)}</td><td data-label="Descripción">${esc(r.descripcion)}</td><td data-label="Sistema" class="n">${esc(r.cantidad_sistema)}</td><td data-label="Contada" class="n">${esc(r.cantidad_contada)}</td><td data-label="Dif." class="n ${d > 0 ? "pos" : d < 0 ? "neg" : ""}">${d > 0 ? "+" : ""}${d}</td><td data-label="Contó">${esc(r.contado_por)}</td></tr>`; }).join("");
+  $("dCuerpo").innerHTML = f.map(r => {
+    const d = Number(r.diferencia);
+    return `<tr><td data-label="Seleccionar" style="text-align:center"><input type="checkbox" class="chk-dif" checked style="width:auto;cursor:pointer"></td><td data-label="Fecha">${fecha(r.contado_en)}</td><td data-label="Ubicación">${esc(r.ubicacion)}</td><td data-label="Código">${esc(r.codigo)}</td><td data-label="Descripción">${esc(r.descripcion)}</td><td data-label="Sistema" class="n">${esc(r.cantidad_sistema)}</td><td data-label="Contada" class="n">${esc(r.cantidad_contada)}</td><td data-label="Dif." class="n ${d > 0 ? "pos" : d < 0 ? "neg" : ""}">${d > 0 ? "+" : ""}${d}</td><td data-label="Contó">${esc(r.contado_por)}</td></tr>`;
+  }).join("");
+  if ($("chkTodosDif")) $("chkTodosDif").checked = true;
   $("dEstado").textContent = f.length + " renglones (últimos 1000 conteos)";
 }
 function csv(){
@@ -804,6 +808,12 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("visor"
 $("soloDif").onchange = pintarDif;
 sb.auth.getSession().then(({ data }) => data.session ? abrir() : vista(false));
 
+if ($("chkTodosDif")) {
+  $("chkTodosDif").onchange = e => {
+    document.querySelectorAll('#dCuerpo .chk-dif').forEach(c => c.checked = e.target.checked);
+  };
+}
+
 function descargarExcelDiferencias() {
   const tabla = document.querySelector('#sDif table');
   if (!tabla) return;
@@ -814,14 +824,19 @@ function descargarExcelDiferencias() {
   filas.forEach((fila, index) => {
     if (fila.style.display === 'none') return;
 
+    if (index > 0) {
+      const chk = fila.querySelector('.chk-dif');
+      if (chk && !chk.checked) return;
+    }
+
     const celdas = fila.querySelectorAll('th, td');
     const filaDatos = [];
 
     celdas.forEach((celda, colIndex) => {
-      if (colIndex > 7) return;
+      if (colIndex === 0 || colIndex > 8) return;
       const texto = celda.innerText.trim();
 
-      if (index > 0 && [4, 5, 6].includes(colIndex) && texto !== '' && !isNaN(Number(texto))) {
+      if (index > 0 && [5, 6, 7].includes(colIndex) && texto !== '' && !isNaN(Number(texto))) {
         filaDatos.push(Number(texto));
       } else {
         filaDatos.push(texto);
@@ -832,7 +847,7 @@ function descargarExcelDiferencias() {
   });
 
   if (datos.length <= 1) {
-    alert('No hay diferencias visibles para exportar.');
+    alert('Selecciona al menos un conteo para exportar.');
     return;
   }
 
@@ -854,6 +869,7 @@ function descargarExcelDiferencias() {
   const hoy = new Date().toISOString().slice(0, 10);
   XLSX.writeFile(libro, `Diferencias_Petrotech_${hoy}.xlsx`);
 }
+
 </script>
 </body>
 </html>
