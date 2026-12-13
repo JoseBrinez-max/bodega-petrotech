@@ -187,10 +187,18 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
 }
 
 #svgContenedor svg .svg-zona-activa {
-  fill: rgba(245, 130, 32, 0.28) !important;
-  stroke: #f58220 !important;
-  stroke-width: 2.2px !important;
+  fill: rgba(245, 130, 32, 0.45) !important;
+  stroke: #ea580c !important;
+  stroke-width: 2.5px !important;
+  filter: drop-shadow(0 0 6px rgba(245, 130, 32, 0.85));
 }
+#svgContenedor svg text.svg-zona-activa,
+#svgContenedor svg tspan.svg-zona-activa {
+  fill: #9a3412 !important;
+  stroke: #ffffff !important;
+  stroke-width: 2px !important;
+}
+
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
@@ -609,8 +617,26 @@ function seleccionarUbicacionPlano(ubi){
   const el = buscarElementoSvgPorNombre(ubi);
   if (el) {
     el.classList.add("svg-zona-activa");
-    if (el.parentElement && el.parentElement.tagName !== "svg") {
-      el.parentElement.classList.add("svg-zona-activa");
+    const rTxt = el.getBoundingClientRect();
+    const cx = rTxt.left + rTxt.width / 2;
+    const cy = rTxt.top + rTxt.height / 2;
+    const svgEl = $("svgContenedor").querySelector("svg");
+    if (svgEl && rTxt.width > 0) {
+      let mejorCelda = null;
+      let menorArea = Infinity;
+      svgEl.querySelectorAll("rect, path, polygon").forEach(forma => {
+        const rb = forma.getBoundingClientRect();
+        if (rb.width > 8 && rb.height > 8 && rb.width < 450 && rb.height < 350) {
+          if (cx >= rb.left && cx <= rb.right && cy >= rb.top && cy <= rb.bottom) {
+            const area = rb.width * rb.height;
+            if (area < menorArea) {
+              menorArea = area;
+              mejorCelda = forma;
+            }
+          }
+        }
+      });
+      if (mejorCelda) mejorCelda.classList.add("svg-zona-activa");
     }
     centrarElementoEnVisor(el);
   }
