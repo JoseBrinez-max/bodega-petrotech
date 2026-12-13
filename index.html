@@ -186,6 +186,8 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
   stroke: none !important;
 }
 #svgContenedor svg text.svg-zona-activa tspan { fill: #14532d !important; }
+#visor3d{width:100%;height:560px;border:1px solid var(--br);border-radius:14px;background:#dfe6ee}
+@media (max-width:820px){#visor3d{height:70vh}}
 
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -250,8 +252,10 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
         <div id="pBotonesUbi" class="ubi-pills"></div>
       </div>
 
+      <div style="margin:0 0 8px"><button type="button" class="sec" id="bVer3d">🧊 Ver en 3D</button></div>
       <div class="meta" id="pEstado">Cargando plano de la bodega…</div>
       <div class="plano-grid">
+        <iframe id="visor3d" title="Bodega en 3D" hidden></iframe>
         <div class="svg-stage" id="svgStage">
           <div class="zoom-ctrls">
             <button type="button" class="sec" id="zIn" title="Acercar">➕</button>
@@ -610,6 +614,7 @@ function tarjetaItemPlano(r, mostrarUbi = false){
 }
 
 function seleccionarUbicacionPlano(ubi){
+  enviarAl3d(ubi);
   limpiarResaltadoSvg();
   $("pUbiSel").value = ubi;
 
@@ -682,6 +687,28 @@ function seleccionarUbicacionPlano(ubi){
     setTimeout(() => $("pTituloZona").scrollIntoView({ behavior: "smooth", block: "start" }), 300);
   }
 }
+
+// ---- Vista 3D (bodega_3d.html) ----
+let ubiActual = "";
+function enviarAl3d(ubi){
+  ubiActual = ubi;
+  const f = $("visor3d");
+  if (f.src && f.contentWindow) f.contentWindow.postMessage({ tipo: "ir", codigo: ubi }, "*");
+}
+$("bVer3d").onclick = () => {
+  const f = $("visor3d");
+  const ver3d = f.hidden;
+  f.hidden = !ver3d;
+  $("svgStage").hidden = ver3d;
+  $("bVer3d").textContent = ver3d ? "🗺️ Ver plano 2D" : "🧊 Ver en 3D";
+  if (ver3d && !f.src) f.src = "bodega_3d.html";
+  if (!ver3d) { actualizarTransformSvg(); if (ubiActual) seleccionarUbicacionPlano(ubiActual); }
+};
+window.addEventListener("message", e => {
+  if (e.source !== $("visor3d").contentWindow) return;
+  if (e.data?.tipo === "listo" && ubiActual) enviarAl3d(ubiActual);
+  if (e.data?.tipo === "ubi") seleccionarUbicacionPlano(e.data.codigo);
+});
 
 function filtrarEnPlano(){
   const q = norm($("pBusq").value).trim();
