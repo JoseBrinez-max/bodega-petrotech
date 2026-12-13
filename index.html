@@ -626,7 +626,9 @@ function seleccionarUbicacionPlano(ubi){
       let menorArea = Infinity;
       svgEl.querySelectorAll("rect, path, polygon").forEach(forma => {
         const rb = forma.getBoundingClientRect();
-        if (rb.width > 8 && rb.height > 8 && rb.width < 450 && rb.height < 350) {
+        const rSvg = svgEl.getBoundingClientRect();
+        if (rb.width > 6 && rb.height > 6 && rb.width < rSvg.width * 0.8 && rb.height < rSvg.height * 0.8) {
+
           if (cx >= rb.left && cx <= rb.right && cy >= rb.top && cy <= rb.bottom) {
             const area = rb.width * rb.height;
             if (area < menorArea) {
