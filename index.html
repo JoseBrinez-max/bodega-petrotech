@@ -188,6 +188,7 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
   stroke: #ffffff !important;
   stroke-width: 2px !important;
 }
+#svgContenedor svg text.svg-zona-activa tspan { fill: #14532d !important; }
 
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -622,6 +623,7 @@ function seleccionarUbicacionPlano(ubi){
     let menorArea = Infinity;
 
     svgEl.querySelectorAll("rect, path, polygon").forEach(forma => {
+      if (/^A[2-4]$/i.test(forma.id)) return; // las zonas no son casillas
       const rb = forma.getBoundingClientRect();
       if (rb.width > 6 && rb.height > 6 && rb.width < rSvg.width * 0.8 && rb.height < rSvg.height * 0.8) {
         if (cx >= rb.left && cx <= rb.right && cy >= rb.top && cy <= rb.bottom) {
@@ -641,6 +643,17 @@ function seleccionarUbicacionPlano(ubi){
     if (/^A[2-4]$/i.test(el.id)) el.classList.add("svg-zona-activa"); // zona completa dibujada en el plano
     else iluminarCeldaDeTexto(el);
     centrarElementoEnVisor(el);
+  }
+
+  // Si hay varias casillas con el mismo nombre (A2 ESTANTE PL), iluminarlas todas
+  if (svgEl) {
+    const igual = t => norm(t).replace(/[-_\s]/g, "");
+    svgEl.querySelectorAll("text").forEach(t => {
+      if (igual(t.textContent) !== igual(ubi)) return;
+      t.classList.add("svg-zona-activa");
+      const g = t.parentElement;
+      if (!g.getAttribute("inkscape:groupmode")) g.querySelector(":scope > rect")?.classList.add("svg-zona-activa");
+    });
   }
 
   const uNorm = norm(ubi);
