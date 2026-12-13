@@ -104,6 +104,7 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
 .plano-detalle h3{margin:0 0 6px;font-size:16px;color:var(--ac)}
 .item-card{border-bottom:1px solid var(--br);padding:8px 0;font-size:13px}
 .item-card:last-child{border-bottom:0}
+.item-card .thumb{width:64px;height:64px}
 
 #visor{position:fixed;inset:0;background:#000c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;z-index:50;cursor:zoom-out}
 #visor img{max-width:min(92vw,900px);max-height:80vh;border-radius:10px;background:#fff;box-shadow:0 10px 40px #0008}
@@ -189,6 +190,17 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
 #visor3d{width:100%;height:560px;border:1px solid var(--br);border-radius:14px;background:#dfe6ee}
 @media (max-width:820px){#visor3d{height:70vh}}
 
+.pl-botones{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+/* pantalla grande: plano a un lado y artículos al otro */
+body.pl-bloqueo{overflow:hidden}
+#plEscena.grande{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;padding:10px}
+#plEscena.grande .pl-botones{flex:none}
+#plEscena.grande .plano-grid{flex:1;min-height:0;grid-template-columns:minmax(0,1fr) minmax(280px,360px);grid-template-rows:minmax(0,1fr);align-items:stretch}
+#plEscena.grande #svgStage,#plEscena.grande #visor3d,#plEscena.grande .plano-detalle{height:100%;max-height:none;min-height:0}
+@media (max-width:820px){
+ #plEscena.grande .plano-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,3fr) minmax(0,2fr)}
+ #plEscena.grande .plano-detalle{overflow-y:auto}
+}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
@@ -252,7 +264,8 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
         <div id="pBotonesUbi" class="ubi-pills"></div>
       </div>
 
-      <div style="margin:0 0 8px"><button type="button" class="sec" id="bVer3d">🧊 Ver en 3D</button></div>
+      <div id="plEscena">
+      <div class="pl-botones"><button type="button" class="sec" id="bVer3d">🧊 Ver en 3D</button><button type="button" class="sec" id="bGrande">⛶ Pantalla grande</button></div>
       <div class="meta" id="pEstado">Cargando plano de la bodega…</div>
       <div class="plano-grid">
         <iframe id="visor3d" title="Bodega en 3D" hidden></iframe>
@@ -272,6 +285,7 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
           <p class="meta" id="pSubZona">Toca uno de los botones de arriba o haz clic en un estante del plano para ver sus artículos.</p>
           <div id="pListaItems"></div>
         </div>
+      </div>
       </div>
     </div>
     <div id="sCont" hidden>
@@ -433,6 +447,7 @@ function pintar(){
 function activarPestana(idPestana){
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x.dataset.t === idPestana));
   for (const s of ["sCat", "sPlano", "sCont", "sDif"]) $(s).hidden = s !== idPestana;
+  if (idPestana !== "sPlano") pantallaGrande(false);
   if (idPestana === "sDif") cargarDif();
 }
 
@@ -613,6 +628,19 @@ function tarjetaItemPlano(r, mostrarUbi = false){
   </div>`;
 }
 
+// incluye todo lo que hay dentro de la sección: "A4" → A4-E1-S1-ENT1, …
+function articulosDe(ubi){
+  const clave = t => norm(t).trim().replace(/[-_\s]+/g, "-");
+  const u = clave(ubi);
+  const prefijos = [u];
+  if (u === "a1-hse") prefijos.push("a1");
+  if (u === "a2") prefijos.push("tornillero");
+  return datos.filter(r => {
+    const x = clave(r.ubicacion);
+    return prefijos.some(p => x === p || x.startsWith(p + "-"));
+  });
+}
+
 function seleccionarUbicacionPlano(ubi){
   enviarAl3d(ubi);
   limpiarResaltadoSvg();
@@ -674,8 +702,7 @@ function seleccionarUbicacionPlano(ubi){
     });
   }
 
-  const uNorm = norm(ubi);
-  const items = datos.filter(r => norm(r.ubicacion).trim() === uNorm.trim());
+  const items = articulosDe(ubi);
   $("pTituloZona").textContent = "📍 Ubicación: " + ubi;
   $("pSubZona").textContent = items.length
     ? `${items.length} artículo(s) encontrado(s) en esta zona:`
@@ -704,6 +731,14 @@ $("bVer3d").onclick = () => {
   if (ver3d && !f.src) f.src = "bodega_3d.html";
   if (!ver3d) { actualizarTransformSvg(); if (ubiActual) seleccionarUbicacionPlano(ubiActual); }
 };
+function pantallaGrande(on){
+  $("plEscena").classList.toggle("grande", on);
+  document.body.classList.toggle("pl-bloqueo", on);
+  $("bGrande").textContent = on ? "✕ Salir de pantalla grande" : "⛶ Pantalla grande";
+  requestAnimationFrame(actualizarTransformSvg);
+}
+$("bGrande").onclick = () => pantallaGrande(!$("plEscena").classList.contains("grande"));
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("visor").hidden) pantallaGrande(false); });
 window.addEventListener("message", e => {
   if (e.source !== $("visor3d").contentWindow) return;
   if (e.data?.tipo === "listo" && ubiActual) enviarAl3d(ubiActual);

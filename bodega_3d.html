@@ -161,14 +161,14 @@ function limpiar(){pintar(sel,false);sel=[];marca.visible=false;piso();$('niv').
 function elegirZona(k,fly,deFuera){const z=ZONAS[k];limpiar();piso(k);actual=k;
  $('tit').textContent=z.n;$('sub').textContent='Zona iluminada en el piso';
  if(!deFuera&&window.parent!==window)parent.postMessage({tipo:'ubi',codigo:z.n},'*');
- if(fly){const [x,y,w,h]=z.b;volar(X(x+w/2),0,Z(y+h/2))}}
+ if(fly){const [x,y,w,h]=z.b;volar(X(x+w/2),0,Z(y+h/2),Math.max(w,h)*K*1.6*Math.max(1,1.2/C.aspect))}}
 // selección
 const marca=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:'#12d65a',transparent:true,opacity:.55,depthTest:false}));
 marca.renderOrder=4;marca.visible=false;S.add(marca);
 function marcar(list){const b=new THREE.Box3();for(const e of list)b.expandByObject(e.g||e.m);b.getSize(marca.scale);b.getCenter(marca.position);marca.scale.addScalar(.05);marca.visible=true}
 let sel=[],actual='';const $=i=>document.getElementById(i);
 function pintar(list,on){for(const e of list){if(e.g){e.m.color.set(on?'#22c55e':e.col);e.m.emissive.set(on?'#0f5c2c':'#000')}else e.m.material=mat(on?'#22c55e':e.col)}}
-function volar(x,y,z){const d=C.position.clone().sub(O.target).setLength(9);if(d.y<5)d.y=5;O.target.set(x,y,z);C.position.set(x,y,z).add(d);O.update()}
+function volar(x,y,z,r=9){const d=C.position.clone().sub(O.target).setLength(r);if(d.y<r*.7)d.y=r*.7;O.target.set(x,y,z);C.position.set(x,y,z).add(d);O.update()}
 function elegir(r,i,fly,deFuera){pintar(sel,false);const l=r.lv[i];const cod=l.code||r.name;actual=cod.replace(/[-_\s]/g,'');
  if(!deFuera&&window.parent!==window)parent.postMessage({tipo:'ubi',codigo:cod},'*');
  piso(r.name==='A1 HSE'?'A1HSE':null);
@@ -181,7 +181,7 @@ function elegir(r,i,fly,deFuera){pintar(sel,false);const l=r.lv[i];const cod=l.c
  if(fly){const e=sel[0];volar(e.x??e.m.position.x,e.y,e.z??e.m.position.z)}}
 for(const r of D.racks)for(const l of r.lv)if(l.code){const o=document.createElement('option');o.value=l.code;$('codes').append(o)}
 for(const k in ZONAS){const o=document.createElement('option');o.value=ZONAS[k].n;$('codes').append(o);
- const b=document.createElement('button');b.textContent=ZONAS[k].n;b.dataset.z=k;b.onclick=()=>elegirZona(k,false);$('zonas').append(b)}
+ const b=document.createElement('button');b.textContent=ZONAS[k].n;b.dataset.z=k;b.onclick=()=>elegirZona(k,true);$('zonas').append(b)}
 $('q').onchange=()=>{const q=$('q').value.trim().toUpperCase().replace(/ CUSTODIA$/,'');
  const zk=q.replace(/[-_\s]/g,'');if(ZONAS[zk])return elegirZona(zk,true);
  for(const r of D.racks){const i=r.lv.findIndex(l=>l.code===q);if(i>=0)return elegir(r,i,true)}
