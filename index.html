@@ -689,8 +689,6 @@ function seleccionarUbicacionPlano(ubi){
       }
     }
 
-
-
   const uNorm = norm(ubi);
   const items = datos.filter(r => norm(r.ubicacion).trim() === uNorm.trim());
   $("pTituloZona").textContent = "📍 Ubicación: " + ubi;
