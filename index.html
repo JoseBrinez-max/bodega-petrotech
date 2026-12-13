@@ -634,9 +634,12 @@ function articulosDe(ubi){
   const u = clave(ubi);
   const prefijos = [u];
   if (u === "a1-hse") prefijos.push("a1");
-  if (u === "a2") prefijos.push("tornillero");
+  // ubicaciones independientes: no salen al elegir la zona A2, solo al elegirlas por su nombre
+  const indep = ["tornillero", "a2-mostrador", "a2-estante-pl"];
+  const esIndep = x => indep.some(i => x === i || x.startsWith(i + "-"));
   return datos.filter(r => {
     const x = clave(r.ubicacion);
+    if (!esIndep(u) && esIndep(x)) return false;
     return prefijos.some(p => x === p || x.startsWith(p + "-"));
   });
 }
