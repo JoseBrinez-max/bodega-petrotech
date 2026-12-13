@@ -89,7 +89,7 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
 .plano-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;align-items:start}
 .svg-stage{background:var(--card);border:1px solid var(--br);border-radius:10px;overflow:hidden;position:relative;height:480px;touch-action:none;user-select:none;cursor:grab}
 .svg-stage:active{cursor:grabbing}
-.svg-canvas{width:100%;height:100%;display:flex;align-items:center;justify-content:center;transform-origin:0 0;will-change:transform}
+.svg-canvas{width:100%;height:100%;display:flex;align-items:center;justify-content:center;}
 .svg-canvas svg{width:100%;height:100%;max-width:none;max-height:none;pointer-events:auto}
 .svg-canvas [id]{cursor:pointer;transition:opacity .15s}
 .svg-canvas [id]:hover{opacity:.82;stroke:var(--ac);stroke-width:3px}
@@ -170,10 +170,8 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
   font-weight: 700 !important;
   fill: #1e293b !important;
   letter-spacing: 0.4px;
-  paint-order: stroke;
-  stroke: rgba(255, 255, 255, 0.92);
-  stroke-width: 2.5px;
-  stroke-linejoin: round;
+  stroke: none;
+  text-rendering: geometricPrecision;
 }
 
 #svgContenedor svg .svg-zona-activa {
@@ -185,8 +183,7 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
 #svgContenedor svg text.svg-zona-activa,
 #svgContenedor svg tspan.svg-zona-activa {
   fill: #14532d !important;
-  stroke: #ffffff !important;
-  stroke-width: 2px !important;
+  stroke: none !important;
 }
 #svgContenedor svg text.svg-zona-activa tspan { fill: #14532d !important; }
 
@@ -468,7 +465,22 @@ async function cargarPlanoInicial(){
 }
 
 function actualizarTransformSvg(){
-  $("svgContenedor").style.transform = `translate(${pz.x}px, ${pz.y}px) scale(${pz.scale})`;
+  const svgEl = $("svgContenedor").querySelector("svg");
+  const caja = $("svgContenedor");
+  const W = caja.clientWidth, H = caja.clientHeight;
+  if (svgEl && svgEl.dataset.vb) {
+    const [x0, y0, w0, h0] = svgEl.dataset.vb.split(/[\s,]+/).map(Number);
+    if (W && H) {
+      const k = Math.min(W / w0, H / h0);
+      const ox = (W - w0 * k) / 2, oy = (H - h0 * k) / 2;
+      svgEl.setAttribute("viewBox", [
+        x0 + (-pz.x / pz.scale - ox) / k,
+        y0 + (-pz.y / pz.scale - oy) / k,
+        W / (pz.scale * k),
+        H / (pz.scale * k)
+      ].join(" "));
+    } else svgEl.setAttribute("viewBox", svgEl.dataset.vb);
+  }
   $("zReset").textContent = Math.round(pz.scale * 100) + "%";
 }
 
@@ -523,6 +535,7 @@ function renderizarSvg(textoSvg){
   svgEl.removeAttribute("height");
   svgEl.style.width = "100%";
   svgEl.style.height = "100%";
+  if (svgEl.getAttribute("viewBox")) svgEl.dataset.vb = svgEl.getAttribute("viewBox").trim();
   resetearPanZoom();
   // Sellar micro-rendijas entre tiras de relleno exportadas por Excel/PDF
   svgEl.querySelectorAll("path").forEach(el => {
@@ -704,6 +717,8 @@ function filtrarEnPlano(){
   $("pSubZona").textContent = `${coincidencias.length} artículo(s) en ${ubisUnicas.length} ubicación(es):`;
   $("pListaItems").innerHTML = coincidencias.slice(0, 60).map(r => tarjetaItemPlano(r, true)).join("");
 }
+window.addEventListener("resize", actualizarTransformSvg);
+
 (function initPanZoom(){
   const stage = $("svgStage");
 
