@@ -12,9 +12,17 @@ input{flex:1;min-width:150px;max-width:300px}
 #niv{max-height:30vh;overflow-y:auto}
 #niv button{display:block;width:100%;text-align:left;padding:5px 8px;margin-top:4px;font-size:12px}
 #niv button.on{background:#22c55e;border-color:#16a34a;color:#fff}
+#vr{background:#f58220;border-color:#f58220;color:#fff}
+#pad{position:fixed;right:8px;bottom:8px;display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,54px);gap:6px}
+#pad[hidden]{display:none}
+#pad button{font-size:20px;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;background:#fffd}
+#pad button:active{background:#f58220;color:#fff}
+body.andando #info{width:min(280px,calc(100% - 222px))}
+body.andando #niv{max-height:18vh}
 </style></head><body>
 <div id="top"><input id="q" list="codes" placeholder="Buscar ubicación, ej. A4-E2-S1-ENT3"><datalist id="codes"></datalist>
-<button id="v3">Vista 3D</button><button id="v2">Desde arriba</button><button id="vm">Bajar muros</button><button id="vl">Ocultar letreros</button><span id="zonas"></span></div>
+<button id="vr">🚶 Recorrer</button><button id="v3">Vista 3D</button><button id="v2">Desde arriba</button><button id="vm">Bajar muros</button><button id="vl">Ocultar letreros</button><span id="zonas"></span></div>
+<div id="pad" hidden><span></span><button data-k="w" aria-label="Avanzar">▲</button><span></span><button data-k="arrowleft" aria-label="Girar a la izquierda">↶</button><button data-k="s" aria-label="Retroceder">▼</button><button data-k="arrowright" aria-label="Girar a la derecha">↷</button></div>
 <div id="info"><b id="tit">Toca un estante</b><div id="sub">Arrastra para girar · rueda o pellizco para acercar · clic derecho o dos dedos para mover.</div><div id="niv"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -172,6 +180,7 @@ function limpiar(){pintar(sel,false);sel=[];marca.visible=false;piso();$('niv').
 function elegirZona(k,fly,deFuera){const z=ZONAS[k];limpiar();piso(k);actual=k;
  $('tit').textContent=z.n;$('sub').textContent='Zona iluminada en el piso';
  if(!deFuera&&window.parent!==window)parent.postMessage({tipo:'ubi',codigo:z.n},'*');
+ if(fly&&andando){[px,py,rumbo]={A1HSE:[220,860,0],A2:[660,330,Math.PI/2],A3:[893,240,Math.PI],A4:[1220,920,0]}[k];mira=-.08;ponerCamara();return}
  if(fly){const [x,y,w,h]=z.b;volar(X(x+w/2),0,Z(y+h/2),Math.max(w,h)*K*1.6*Math.max(1,1.2/C.aspect))}}
 // selección
 const marca=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:'#12d65a',transparent:true,opacity:.55,depthTest:false}));
@@ -179,7 +188,7 @@ marca.renderOrder=4;marca.visible=false;S.add(marca);
 function marcar(list){const b=new THREE.Box3();for(const e of list)b.expandByObject(e.g||e.m);b.getSize(marca.scale);b.getCenter(marca.position);marca.scale.addScalar(.05);marca.visible=true}
 let sel=[],actual='';const $=i=>document.getElementById(i);
 function pintar(list,on){for(const e of list){if(e.g){e.m.color.set(on?'#22c55e':e.col);e.m.emissive.set(on?'#0f5c2c':'#000')}else e.m.material=mat(on?'#22c55e':e.col)}}
-function volar(x,y,z,r=9){const d=C.position.clone().sub(O.target).setLength(r);if(d.y<r*.7)d.y=r*.7;O.target.set(x,y,z);C.position.set(x,y,z).add(d);O.update()}
+function volar(x,y,z,r=9){if(andando)return irA(x,y,z);const d=C.position.clone().sub(O.target).setLength(r);if(d.y<r*.7)d.y=r*.7;O.target.set(x,y,z);C.position.set(x,y,z).add(d);O.update()}
 function elegir(r,i,fly,deFuera){pintar(sel,false);const l=r.lv[i];const cod=l.code||r.name;actual=cod.replace(/[-_\s]/g,'');
  if(!deFuera&&window.parent!==window)parent.postMessage({tipo:'ubi',codigo:cod},'*');
  piso(r.name==='A1 HSE'?'A1HSE':null);
@@ -200,10 +209,12 @@ $('q').onchange=()=>{const q=$('q').value.trim().toUpperCase().replace(/ CUSTODI
 const ray=new THREE.Raycaster(),p=new THREE.Vector2();let dn;
 R.domElement.addEventListener('pointerdown',e=>dn=[e.clientX,e.clientY]);
 R.domElement.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6)return;
- p.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(p,C);const h=ray.intersectObjects(picks)[0];if(h)return elegir(h.object.userData.r,h.object.userData.i);
+ p.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(p,C);let h=ray.intersectObjects(picks)[0];if(andando&&h){const m=ray.intersectObjects(muros,true)[0];if(h.distance>8||(m&&m.distance<h.distance))h=null}
+ if(h)return elegir(h.object.userData.r,h.object.userData.i);
+ if(andando)return;
  const z=ray.intersectObjects(Object.values(ZONAS).map(z=>z.t))[0];if(z)elegirZona(z.object.userData.zona,false)});
 function vista(top){const f=Math.max(1,1.5/C.aspect);O.target.set(0,0,-3.3);top?C.position.set(0,45*f,-3.29):C.position.set(-9*f,23*f,22*f);O.update()}
-$('v3').onclick=()=>vista(false);$('v2').onclick=()=>vista(true);
+$('v3').onclick=()=>{recorrer(false);vista(false)};$('v2').onclick=()=>{recorrer(false);vista(true)};
 $('vl').onclick=()=>{const v=!signs[0].visible;signs.forEach(s=>s.visible=v);$('vl').textContent=v?'Ocultar letreros':'Mostrar letreros'};
 $('vm').onclick=()=>{const bajo=muros[0].scale.y===1;for(const g of muros)g.scale.y=bajo?.45:1;$('vm').textContent=bajo?'Subir muros':'Bajar muros'};
 // conexión con la aplicación
@@ -216,5 +227,56 @@ if(dentro){$('q').hidden=true;
   limpiar();actual='';$('tit').textContent=e.data.codigo;$('sub').textContent=''});
  parent.postMessage({tipo:'listo'},'*')}
 addEventListener('resize',()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
-vista(false);(function loop(){O.update();R.render(S,C);requestAnimationFrame(loop)})();
+// ---- recorrido a pie ----
+// obstáculos en coordenadas del plano: [x, y, ancho, fondo]
+const OBS=[];
+for(const w of D.walls)if(w.c==='#2b3444'){const [a,b,c,d]=w.a;OBS.push([Math.min(a,c)-3.5,Math.min(b,d)-3.5,Math.abs(c-a)+7,Math.abs(d-b)+7])}
+for(const r of D.racks){let [x,y,w,h]=r.b;
+ if(r.kind!=='esp'){const hse=r.name==='A1 HSE',along=hse?h>w:!(w>h*1.3),d=Math.min(hse?34:52,along?w:h);if(along){x+=(w-d)/2;w=d}else{y+=(h-d)/2;h=d}}
+ OBS.push([x,y,w,h])}
+OBS.push(...D.desks,[430,549,261.6,28],[572,899,48,50],[1651,998,310,120]);
+for(let i=0;i<8;i++)OBS.push([712+i*49,901,44,44]);
+for(let i=0;i<5;i++)OBS.push([712,646+i*49,44,44],[1062,646+i*49,44,44]);
+for(const [x,y] of [[542,662],[609,821],[466,773],[475,866]])OBS.push([x-15,y-15,30,30]);
+OBS.push([138,255,52,70],[70,-214,311,6],[70,97,311,6],[67,-211,6,311]); // gata y carpa del patio
+const RP=9,OJO=1.6;
+const libre=(x,y)=>x>20&&x<2000&&y>-260&&y<1150&&!OBS.some(([ox,oy,w,h])=>x>ox-RP&&x<ox+w+RP&&y>oy-RP&&y<oy+h+RP);
+let andando=false,px=502,py=262,rumbo=Math.PI,mira=-.08,ultimo=0,arrastre=null;
+const teclas=new Set();
+function ponerCamara(){C.position.set(X(px),OJO,Z(py));C.rotation.set(mira,rumbo,0,'YXZ')}
+function recorrer(on){if(on===andando)return;andando=on;O.enabled=!on;teclas.clear();arrastre=null;
+ document.body.classList.toggle('andando',on);$('pad').hidden=!on;$('vr').textContent=on?'✕ Salir del recorrido':'🚶 Recorrer';
+ C.fov=on?70:40;C.updateProjectionMatrix();
+ for(const s of signs){s.material.depthTest=on;s.material.needsUpdate=true;s.userData.e=s.userData.e||s.scale.clone();s.scale.copy(s.userData.e).multiplyScalar(on?.6:1)}
+ if(on){px=502;py=262;rumbo=Math.PI;mira=-.08;ponerCamara();$('tit').textContent='Recorrido a pie';
+  $('sub').textContent='Muévete con las flechas o W A S D. Arrastra para mirar. Toca un estante para ver su ubicación.';$('niv').innerHTML=''}
+ else{C.rotation.order='XYZ';$('tit').textContent='Toca un estante';$('sub').textContent='Arrastra para girar · rueda o pellizco para acercar · clic derecho o dos dedos para mover.';vista(false)}}
+// ¿hay un muro entre dos puntos?
+function tapado(ax,ay,bx,by){for(let i=1;i<40;i++){const x=ax+(bx-ax)*i/40,y=ay+(by-ay)*i/40;
+  if(D.walls.some(w=>{if(w.c!=='#2b3444')return false;const [a,b,c,d]=w.a;return x>Math.min(a,c)-4&&x<Math.max(a,c)+4&&y>Math.min(b,d)-4&&y<Math.max(b,d)+4}))return true}return false}
+function irA(x,y,z){const tx=x/K+CX,ty=z/K+CY;
+ busca:for(let d=72;d<400;d+=6)for(let i=0;i<16;i++){const a=i*Math.PI/8,nx=tx+Math.cos(a)*d,ny=ty+Math.sin(a)*d;
+  if(libre(nx,ny)&&!tapado(nx,ny,tx,ty)){px=nx;py=ny;rumbo=Math.atan2(nx-tx,ny-ty);mira=Math.max(-.7,Math.min(.4,Math.atan2(y-OJO,d*K)));break busca}}
+ ponerCamara()}
+function caminar(dt){const t=k=>teclas.has(k)?1:0;
+ rumbo+=(t('arrowleft')-t('arrowright'))*1.9*dt;
+ const f=Math.min(1,t('w')+t('arrowup'))-Math.min(1,t('s')+t('arrowdown')),l=t('d')-t('a');
+ if(f||l){const v=(t('shift')?220:120)*dt/Math.hypot(f,l),dx=(-Math.sin(rumbo)*f+Math.cos(rumbo)*l)*v,dy=(-Math.cos(rumbo)*f-Math.sin(rumbo)*l)*v;
+  if(libre(px+dx,py))px+=dx;if(libre(px,py+dy))py+=dy}
+ ponerCamara()}
+$('vr').onclick=e=>{e.currentTarget.blur();recorrer(!andando)};
+const usadas=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'];
+addEventListener('keydown',e=>{if(!andando||e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();
+ if(k==='escape')return recorrer(false);if(usadas.includes(k)){teclas.add(k);e.preventDefault()}});
+addEventListener('keyup',e=>teclas.delete(e.key.toLowerCase()));
+addEventListener('blur',()=>teclas.clear());
+for(const b of document.querySelectorAll('#pad button')){const k=b.dataset.k,fin=()=>teclas.delete(k);
+ b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);teclas.add(k)});
+ for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,fin);
+ b.addEventListener('contextmenu',e=>e.preventDefault())}
+R.domElement.addEventListener('pointerdown',e=>{window.focus();if(andando&&!arrastre){arrastre={id:e.pointerId,x:e.clientX,y:e.clientY};R.domElement.setPointerCapture(e.pointerId)}});
+R.domElement.addEventListener('pointermove',e=>{if(!andando||!arrastre||e.pointerId!==arrastre.id)return;
+ rumbo+=(e.clientX-arrastre.x)*.005;mira=Math.max(-1.1,Math.min(.9,mira+(e.clientY-arrastre.y)*.004));arrastre.x=e.clientX;arrastre.y=e.clientY});
+for(const ev of ['pointerup','pointercancel'])R.domElement.addEventListener(ev,e=>{if(arrastre&&e.pointerId===arrastre.id)arrastre=null});
+vista(false);(function loop(ms=0){const dt=Math.min(.05,(ms-ultimo)/1000);ultimo=ms;andando?caminar(Math.max(0,dt)):O.update();R.render(S,C);requestAnimationFrame(loop)})();
 </script></body></html>
