@@ -681,8 +681,9 @@ function seleccionarUbicacionPlano(ubi){
           const poli = document.createElementNS(["http://", "www.w3.org", "/2000/svg"].join(""), "polygon");
           poli.setAttribute("points", puntos);
           poli.classList.add("svg-zona-activa", "svg-pasillo-dinamico");
-          const primerGrupo = svgEl.querySelector("g") || svgEl;
-          primerGrupo.insertBefore(poli, primerGrupo.firstChild);
+          const primerTexto = svgEl.querySelector("text");
+          if (primerTexto && primerTexto.parentNode) primerTexto.parentNode.insertBefore(poli, primerTexto);
+
         }
       }
     }
