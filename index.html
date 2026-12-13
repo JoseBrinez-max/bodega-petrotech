@@ -156,7 +156,6 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
 
 /* Resaltado naranja solo cuando seleccionas una ubicación */
 
-
 #svgContenedor svg rect,
 #svgContenedor svg path,
 #svgContenedor svg polygon {
@@ -605,34 +604,52 @@ function seleccionarUbicacionPlano(ubi){
     }
   });
 
-  const el = buscarElementoSvgPorNombre(ubi);
-  if (el) {
-    el.classList.add("svg-zona-activa");
-    const rTxt = el.getBoundingClientRect();
+   const uLimpio = norm(ubi);
+  const svgEl = $("svgContenedor").querySelector("svg");
+
+  const iluminarCeldaDeTexto = (txtEl) => {
+    if (!txtEl || !svgEl) return;
+    txtEl.classList.add("svg-zona-activa");
+    const rTxt = txtEl.getBoundingClientRect();
+    if (rTxt.width <= 0) return;
     const cx = rTxt.left + rTxt.width / 2;
     const cy = rTxt.top + rTxt.height / 2;
-    const svgEl = $("svgContenedor").querySelector("svg");
-    if (svgEl && rTxt.width > 0) {
-      let mejorCelda = null;
-      let menorArea = Infinity;
-      svgEl.querySelectorAll("rect, path, polygon").forEach(forma => {
-        const rb = forma.getBoundingClientRect();
-        const rSvg = svgEl.getBoundingClientRect();
-        if (rb.width > 6 && rb.height > 6 && rb.width < rSvg.width * 0.8 && rb.height < rSvg.height * 0.8) {
+    const rSvg = svgEl.getBoundingClientRect();
+    let mejorCelda = null;
+    let menorArea = Infinity;
 
-          if (cx >= rb.left && cx <= rb.right && cy >= rb.top && cy <= rb.bottom) {
-            const area = rb.width * rb.height;
-            if (area < menorArea) {
-              menorArea = area;
-              mejorCelda = forma;
-            }
+    svgEl.querySelectorAll("rect, path, polygon").forEach(forma => {
+      const rb = forma.getBoundingClientRect();
+      if (rb.width > 6 && rb.height > 6 && rb.width < rSvg.width * 0.8 && rb.height < rSvg.height * 0.8) {
+        if (cx >= rb.left && cx <= rb.right && cy >= rb.top && cy <= rb.bottom) {
+          const area = rb.width * rb.height;
+          if (area < menorArea) {
+            menorArea = area;
+            mejorCelda = forma;
           }
         }
-      });
-      if (mejorCelda) mejorCelda.classList.add("svg-zona-activa");
-    }
+      }
+    });
+    if (mejorCelda) mejorCelda.classList.add("svg-zona-activa");
+  };
+
+  const el = buscarElementoSvgPorNombre(ubi);
+  if (el) {
+    iluminarCeldaDeTexto(el);
     centrarElementoEnVisor(el);
   }
+
+  // Si seleccionó una sección general (ej. "A2", "A3", "A4", "A1 HSE"), iluminar TODAS sus casillas blancas
+  const prefijoSeccion = uLimpio.split(/[\s-]/)[0];
+  if (svgEl && /^A[1-4]$/i.test(prefijoSeccion) && uLimpio.length <= 6) {
+    svgEl.querySelectorAll("text, tspan").forEach(t => {
+      const tNorm = norm(t.textContent || "");
+      if (tNorm.startsWith(prefijoSeccion + "-") || tNorm === uLimpio) {
+        iluminarCeldaDeTexto(t);
+      }
+    });
+  }
+
 
   const uNorm = norm(ubi);
   const items = datos.filter(r => norm(r.ubicacion).trim() === uNorm.trim());
