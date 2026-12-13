@@ -604,7 +604,7 @@ function seleccionarUbicacionPlano(ubi){
     }
   });
 
-   const uLimpio = norm(ubi);
+    const uLimpio = norm(ubi);
   const svgEl = $("svgContenedor").querySelector("svg");
 
   const iluminarCeldaDeTexto = (txtEl) => {
@@ -637,19 +637,35 @@ function seleccionarUbicacionPlano(ubi){
   if (el) {
     iluminarCeldaDeTexto(el);
     centrarElementoEnVisor(el);
-  }
 
-  // Si seleccionó una sección general (ej. "A2", "A3", "A4", "A1 HSE"), iluminar TODAS sus casillas blancas
-  const prefijoSeccion = uLimpio.split(/[\s-]/)[0];
-  if (svgEl && /^A[1-4]$/i.test(prefijoSeccion) && uLimpio.length <= 6) {
-    svgEl.querySelectorAll("text, tspan").forEach(t => {
-      const tNorm = norm(t.textContent || "");
-      if (tNorm.startsWith(prefijoSeccion + "-") || tNorm === uLimpio) {
-        iluminarCeldaDeTexto(t);
-      }
-    });
-  }
+    if (/^A[1-4]$/i.test(uLimpio)) {
+      const rTit = el.getBoundingClientRect();
+      const rSvg = svgEl.getBoundingClientRect();
+      const cajasEstantes = [...svgEl.querySelectorAll("text, tspan")]
+        .filter(t => t !== el && (t.textContent || "").trim().length > 3)
+        .map(t => t.getBoundingClientRect());
 
+      svgEl.querySelectorAll("rect, path, polygon").forEach(forma => {
+        const fill = (forma.style.fill || forma.getAttribute("fill") || "").replace(/\s+/g, "").toLowerCase();
+        const esBlanco = fill === "#ffffff" || fill === "#fff" || fill === "rgb(255,255,255)" || fill === "white";
+        if (!esBlanco) return;
+
+        const rb = forma.getBoundingClientRect();
+        if (rb.width > 20 && rb.height > 20 && rb.width < rSvg.width * 0.45 && rb.height < rSvg.height * 0.55) {
+          const distX = Math.abs((rb.left + rb.width / 2) - (rTit.left + rTit.width / 2));
+          const distY = Math.abs((rb.top + rb.height / 2) - (rTit.top + rTit.height / 2));
+          if (distX < rSvg.width * 0.22 && distY < rSvg.height * 0.32) {
+            const contieneEstante = cajasEstantes.some(ce =>
+              ce.width > 0 &&
+              (ce.left + ce.width / 2) >= rb.left && (ce.left + ce.width / 2) <= rb.right &&
+              (ce.top + ce.height / 2) >= rb.top && (ce.top + ce.height / 2) <= rb.bottom
+            );
+            if (!contieneEstante) forma.classList.add("svg-zona-activa");
+          }
+        }
+      });
+    }
+  }
 
   const uNorm = norm(ubi);
   const items = datos.filter(r => norm(r.ubicacion).trim() === uNorm.trim());
