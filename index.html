@@ -560,6 +560,7 @@ function renderizarSvg(textoSvg){
 function limpiarResaltadoSvg(){
   const svgEl = $("svgContenedor").querySelector("svg");
   if (svgEl) {
+    svgEl.querySelectorAll(".svg-pasillo-dinamico").forEach(p => p.remove());
     svgEl.querySelectorAll(".svg-zona-activa, .svg-zona-coincide").forEach(el => {
       el.classList.remove("svg-zona-activa", "svg-zona-coincide");
     });
@@ -640,16 +641,52 @@ function seleccionarUbicacionPlano(ubi){
     centrarElementoEnVisor(el);
   }
 
-  // Si seleccionó una sección general (ej. "A2", "A3", "A4", "A1 HSE"), iluminar TODAS sus casillas blancas
-  const prefijoSeccion = uLimpio.split(/[\s-]/)[0]; // Extrae "A1", "A2", "A3" o "A4"
-  if (svgEl && /^A[1-4]$/i.test(prefijoSeccion) && uLimpio.length <= 6) {
-    svgEl.querySelectorAll("text, tspan").forEach(t => {
-      const tNorm = norm(t.textContent || "");
-      if (tNorm.startsWith(prefijoSeccion + "-") || tNorm === uLimpio) {
-        iluminarCeldaDeTexto(t);
+    if (/^A[2-4]$/i.test(uLimpio)) {
+      const tA2 = buscarElementoSvgPorNombre("A2");
+      const tA3 = buscarElementoSvgPorNombre("A3");
+      const tA4 = buscarElementoSvgPorNombre("A4");
+      const tArch = buscarElementoSvgPorNombre("ARCHIVO");
+
+      if (tA2 && tA3 && tA4 && tArch) {
+        const b2 = tA2.getBBox();
+        const b3 = tA3.getBBox();
+        const b4 = tA4.getBBox();
+        const bArch = tArch.getBBox();
+
+        const yTop = b2.y - b2.height * 0.6;
+        const yMid = bArch.y - bArch.height * 0.4;
+        const yBot = bArch.y + bArch.height * 1.35;
+        const stepX = (b3.x - b2.x);
+        let puntos = "";
+
+        if (uLimpio === "A2") {
+          const x1 = b2.x - stepX * 0.22;
+          const x2 = b2.x + stepX * 0.28;
+          const xLeft = b2.x - stepX * 0.85;
+          puntos = `${x1},${yTop} ${x2},${yTop} ${x2},${yBot} ${xLeft},${yBot} ${xLeft},${yMid} ${x1},${yMid}`;
+        } else if (uLimpio === "A3") {
+          const x1 = b3.x - stepX * 0.25;
+          const x2 = b3.x + stepX * 0.22;
+          puntos = `${x1},${yTop} ${x2},${yTop} ${x2},${yBot} ${x1},${yBot}`;
+        } else if (uLimpio === "A4") {
+          const x1 = b4.x - stepX * 0.28;
+          const x2 = b4.x + stepX * 0.42;
+          const yMid4 = yTop + (yBot - yTop) * 0.32;
+          const xPasillo = b4.x - stepX * 0.28;
+          const xPasilloDer = b4.x - stepX * 0.02;
+          puntos = `${x1},${yTop} ${x2},${yTop} ${x2},${yMid4} ${xPasilloDer},${yMid4} ${xPasilloDer},${yBot} ${xPasillo},${yBot}`;
+        }
+
+        if (puntos) {
+          const poli = document.createElementNS(["http://", "www.w3.org", "/2000/svg"].join(""), "polygon");
+          poli.setAttribute("points", puntos);
+          poli.classList.add("svg-zona-activa", "svg-pasillo-dinamico");
+          const primerGrupo = svgEl.querySelector("g") || svgEl;
+          primerGrupo.insertBefore(poli, primerGrupo.firstChild);
+        }
       }
-    });
-  }
+    }
+
 
 
   const uNorm = norm(ubi);
