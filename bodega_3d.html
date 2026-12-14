@@ -66,13 +66,16 @@ function grupoMuro(){const g=new THREE.Group();S.add(g);muros.push(g);return g}
 function tramo(a,b,c,d,y0,y1,color,grosor,extra,p){const dx=(c-a)*K,dz=(d-b)*K;
  const m=box(Math.hypot(dx,dz)+extra,y1-y0,grosor,color,X((a+c)/2),(y0+y1)/2,Z((b+d)/2),p);m.rotation.y=-Math.atan2(dz,dx);return m}
 const gm=grupoMuro();
+// paredes blancas, por dentro y por fuera, con el contorno en gris para que se distingan las esquinas
+const BLANCO=new THREE.MeshLambertMaterial({color:'#999999',emissive:'#8c8c8c'}),FILO=new THREE.LineBasicMaterial({color:'#9aa4b2'});
+const pared=(...v)=>{const m=tramo(...v);m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),FILO));return m};
 for(const w of D.walls){const [a,b,c,d]=w.a;
  if(w.c!=='#2b3444'){const m=tramo(a,b,c,d,0,b===580?2.6:2.45,w.c,.08,0);
   const borde=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:'#4a5568'}));m.add(borde);if(b===d)for(const z of [-.06,.06])box(.05,.16,.04,'#8b95a5',X(c-6),1.1,Z(b)+z);continue}
  let x=a;
  if(b===217&&d===217)for(const [v0,v1] of VENT)if(v0>=a&&v1<=c){
-  tramo(x,217,v0,217,0,HM,'#4a5568',.14,0,gm);tramo(v0,217,v1,217,0,V0,'#4a5568',.14,0,gm);tramo(v0,217,v1,217,V1,HM,'#4a5568',.14,0,gm);x=v1}
- tramo(x,b,c,d,0,HM,'#4a5568',.14,x===a?.12:0,gm)}
+  pared(x,217,v0,217,0,HM,BLANCO,.14,0,gm);pared(v0,217,v1,217,0,V0,BLANCO,.14,0,gm);pared(v0,217,v1,217,V1,HM,BLANCO,.14,0,gm);x=v1}
+ pared(x,b,c,d,0,HM,BLANCO,.14,x===a?.12:0,gm)}
 // ventanas corredizas de 3 vidrios lisos
 const vidrio=new THREE.MeshPhongMaterial({color:'#a9d8f5',transparent:true,opacity:.35,shininess:120,specular:'#ffffff',depthWrite:false});
 for(const [v0,v1] of VENT){const g=grupoMuro(),z=Z(217),ancho=(v1-v0)*K,hoja=ancho/3,alto=V1-V0,yc=(V0+V1)/2,al='#eef1f4';
