@@ -409,6 +409,7 @@ async function cargar(){
     const s = $(id), p = s.options[0].outerHTML;
     s.innerHTML = p + ubis.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join("");
   }
+  enviarProductos();
 
   $("pTotalUbis").textContent = `${ubis.length} zonas`;
   $("pBotonesUbi").innerHTML = ubis.map(u =>
@@ -719,6 +720,13 @@ function seleccionarUbicacionPlano(ubi){
 }
 
 // ---- Vista 3D (bodega_3d.html) ----
+function enviarProductos(){
+  const f = $("visor3d");
+  if (!f.src || !f.contentWindow) return;
+  f.contentWindow.postMessage({ tipo: "productos", lista: datos.filter(r => r.ubicacion).map(r => ({
+    u: r.ubicacion, c: r.codigo, d: r.descripcion, q: r.cantidad, un: r.unidad, f: urlFoto(r)
+  })) }, "*");
+}
 let ubiActual = "";
 function enviarAl3d(ubi){
   ubiActual = ubi;
@@ -744,7 +752,7 @@ $("bGrande").onclick = () => pantallaGrande(!$("plEscena").classList.contains("g
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("visor").hidden) pantallaGrande(false); });
 window.addEventListener("message", e => {
   if (e.source !== $("visor3d").contentWindow) return;
-  if (e.data?.tipo === "listo" && ubiActual) enviarAl3d(ubiActual);
+  if (e.data?.tipo === "listo") { enviarProductos(); if (ubiActual) enviarAl3d(ubiActual); }
   if (e.data?.tipo === "ubi") seleccionarUbicacionPlano(e.data.codigo);
 });
 
