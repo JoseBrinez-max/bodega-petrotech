@@ -720,6 +720,21 @@ function seleccionarUbicacionPlano(ubi){
 }
 
 // ---- Vista 3D (bodega_3d.html) ----
+// posiciones de los productos de piso: en este equipo y, si existe la tabla posiciones_3d, compartidas
+const posLocal = () => { try { return JSON.parse(localStorage.getItem("bodega_pos3d")) || {}; } catch(_) { return {}; } };
+const al3d = m => $("visor3d").contentWindow?.postMessage(m, "*");
+async function enviarPosiciones(){
+  const mapa = posLocal();
+  const { data, error } = await sb.from("posiciones_3d").select("*");
+  (data || []).forEach(p => mapa[p.clave] = [p.x, p.y]);
+  al3d({ tipo: "posiciones", mapa, compartido: !error });
+}
+async function guardarPosicion(clave, x, y){
+  const mapa = posLocal(); mapa[clave] = [x, y];
+  try { localStorage.setItem("bodega_pos3d", JSON.stringify(mapa)); } catch(_) {}
+  const { error } = await sb.from("posiciones_3d").upsert({ clave, x, y });
+  al3d({ tipo: "guardado", compartido: !error });
+}
 function enviarProductos(){
   const f = $("visor3d");
   if (!f.src || !f.contentWindow) return;
@@ -752,7 +767,8 @@ $("bGrande").onclick = () => pantallaGrande(!$("plEscena").classList.contains("g
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("visor").hidden) pantallaGrande(false); });
 window.addEventListener("message", e => {
   if (e.source !== $("visor3d").contentWindow) return;
-  if (e.data?.tipo === "listo") { enviarProductos(); if (ubiActual) enviarAl3d(ubiActual); }
+  if (e.data?.tipo === "mover") guardarPosicion(e.data.clave, e.data.x, e.data.y);
+  if (e.data?.tipo === "listo") { enviarProductos(); enviarPosiciones(); if (ubiActual) enviarAl3d(ubiActual); }
   if (e.data?.tipo === "ubi") seleccionarUbicacionPlano(e.data.codigo);
 });
 

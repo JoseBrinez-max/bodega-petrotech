@@ -27,7 +27,7 @@ body.andando #niv{max-height:18vh}
 body.conprod #niv{max-height:14vh}
 </style></head><body>
 <div id="top"><input id="q" list="codes" placeholder="Buscar ubicación, ej. A4-E2-S1-ENT3"><datalist id="codes"></datalist>
-<button id="vr">🚶 Recorrer</button><button id="v3">Vista 3D</button><button id="v2">Desde arriba</button><button id="vm">Bajar muros</button><button id="vl">Ocultar letreros</button><span id="zonas"></span></div>
+<button id="vr">🚶 Recorrer</button><button id="v3">Vista 3D</button><button id="v2">Desde arriba</button><button id="vm">Bajar muros</button><button id="vl">Ocultar letreros</button><button id="ub" hidden>✋ Ubicar productos</button><span id="zonas"></span></div>
 <div id="pad" hidden><span></span><button data-k="w" aria-label="Avanzar">▲</button><span></span><button data-k="arrowleft" aria-label="Girar a la izquierda">↶</button><button data-k="s" aria-label="Retroceder">▼</button><button data-k="arrowright" aria-label="Girar a la derecha">↷</button></div>
 <div id="info"><b id="tit">Toca un estante</b><div id="sub">Arrastra para girar · rueda o pellizco para acercar · clic derecho o dos dedos para mover.</div><div id="niv"></div><div id="prod"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -184,7 +184,7 @@ for(const k in ZONAS){const z=ZONAS[k],[x,y,w,h]=z.b;
  t.rotation.x=-Math.PI/2;t.position.set(X(x+w/2),.01,Z(y+h/2));t.userData={zona:k};S.add(t);z.t=t}
 function piso(k){for(const i in ZONAS)ZONAS[i].m.visible=i===k;document.querySelectorAll('#zonas button').forEach(b=>b.classList.toggle('on',b.dataset.z===k))}
 function limpiar(){listar();pintar(sel,false);sel=[];marca.visible=false;piso();$('niv').innerHTML=''}
-function elegirZona(k,fly,deFuera){const z=ZONAS[k];limpiar();piso(k);actual=k;
+function elegirZona(k,fly,deFuera){const z=ZONAS[k];limpiar();piso(k);actual=k;if(PROD.has(k))listar(PROD.get(k));
  $('tit').textContent=z.n;$('sub').textContent='Zona iluminada en el piso';
  if(!deFuera&&window.parent!==window)parent.postMessage({tipo:'ubi',codigo:z.n},'*');
  if(fly&&andando){[px,py,rumbo]={A1HSE:[220,860,0],A2:[660,330,Math.PI/2],A3:[893,240,Math.PI],A4:[1220,920,0]}[k];mira=-.08;ponerCamara();return}
@@ -299,7 +299,35 @@ function crearTodas(){quitarCajas();
  for(const [r,puestos,s] of SUELOS){const lista=de(r,0),max=puestos.length,ver=lista.length>max?max-1:lista.length;
   for(let j=0;j<ver+(lista.length>ver?1:0);j++){const p=j<ver?lista[j]:null,[x,y,z]=puestos[j];
    const o=parado(cara(p||{c:'+'+(lista.length-ver)}),s,new THREE.Vector3(x,y+s/2,z),S);o.userData={r,i:0,prod:p,esCaja:true};picks.push(o);cajas.push(o)}}
+ // productos sin estante (ubicación A2, A3 o A4): en el piso, donde usted los haya dejado
+ let hayPiso=false;
+ for(const k of ['A2','A3','A4']){const lista=PROD.get(k)||[];if(!lista.length)continue;hayPiso=true;
+  const [zx,zy,zw,zh]=ZONAS[k].b,huecos=[];for(let y=zy+30;y<zy+zh-20;y+=34)for(let x=zx+25;x<zx+zw-20;x+=34)if(libre(x,y))huecos.push([x,y]);
+  const r=sitio(k+' (en el piso)',new RegExp('^'+k+'$'));
+  lista.forEach((p,j)=>{const clave=k+'|'+p.c,[x,y]=POS[clave]||huecos[j%huecos.length]||[zx+zw/2,zy+zh/2];
+   const base=box(.34,.04,.34,'#c9a574',X(x),.03,Z(y)),o=parado(cara(p),.46,new THREE.Vector3(X(x),.28,Z(y)),S);
+   o.userData={r,i:0,prod:p,esCaja:true,clave,base};base.userData={...o.userData,figura:o,clave:undefined};
+   picks.push(o,base);cajas.push(o,base)})}
+ $('ub').hidden=!hayPiso;
  seguir()}
+// modo ubicar: arrastrar un producto del piso hasta su lugar
+let POS={},ubicando=false,movido=null,compartido=true;
+const suelo=new THREE.Plane(new THREE.Vector3(0,1,0),0),punto=new THREE.Vector3();
+function apuntar(e){p.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(p,C)}
+const aviso=()=>{if(ubicando){$('tit').textContent='Ubicar productos';$('sub').textContent='Arrastre cada producto del piso hasta su lugar. '+(compartido?'Se guarda para todos.':'Se guarda solo en este equipo.')}};
+$('ub').onclick=()=>{recorrer(false);ubicando=!ubicando;$('ub').textContent=ubicando?'✓ Terminar de ubicar':'✋ Ubicar productos';
+ if(ubicando){limpiar();aviso()}else{$('tit').textContent='Toca un estante';$('sub').textContent=''}};
+R.domElement.addEventListener('pointerdown',e=>{if(!ubicando||andando)return;apuntar(e);
+ const h=ray.intersectObjects(cajas).find(x=>x.object.userData.clave||x.object.userData.figura);if(!h)return;
+ movido=h.object.userData.figura||h.object;O.enabled=false;R.domElement.setPointerCapture(e.pointerId)},true);
+R.domElement.addEventListener('pointermove',e=>{if(!movido)return;apuntar(e);if(!ray.ray.intersectPlane(suelo,punto))return;
+ const b=movido.userData.base;movido.position.x=b.position.x=punto.x;movido.position.z=b.position.z=punto.z});
+for(const ev of ['pointerup','pointercancel'])R.domElement.addEventListener(ev,()=>{if(!movido)return;
+ const u=movido.userData,x=Math.round(movido.position.x/K+CX),y=Math.round(movido.position.z/K+CY);
+ POS[u.clave]=[x,y];movido=null;O.enabled=true;parent.postMessage({tipo:'mover',clave:u.clave,x,y},'*')});
+addEventListener('message',e=>{if(e.source!==parent)return;const d=e.data||{};
+ if(d.tipo==='posiciones'){POS=d.mapa;compartido=d.compartido;if(PROD.size)crearTodas();aviso()}
+ if(d.tipo==='guardado'){compartido=d.compartido;aviso()}});
 function mostrar(r,i){selActual={r,i};const lista=de(r,i);listar(lista);marca.material.opacity=.2;return lista.length>0}
 function listar(lista){const caja=$('prod');caja.innerHTML='';document.body.classList.toggle('conprod',!!lista?.length);if(!lista)return;
  if(!lista.length){caja.textContent=PROD.size?'Sin productos registrados en esta ubicación.':'';return}
