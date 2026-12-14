@@ -369,11 +369,29 @@ function urlFoto(r){
   return "";
 }
 
+// Si la foto no carga, prueba el nombre en minúsculas o mayúsculas y en .jpg o .png
+function otraFoto(img, vacio){
+  const u = img.dataset.original || (img.dataset.original = img.getAttribute("src"));
+  const corte = u.lastIndexOf("/") + 1, base = u.slice(0, corte), nombre = u.slice(corte).replace(/\.(jpe?g|png)$/i, "");
+  const opciones = [];
+  for (const ext of [".jpg", ".png", ".JPG", ".PNG"])
+    for (const n of [nombre.toLowerCase(), nombre.toUpperCase(), nombre])
+      if (base + n + ext !== u) opciones.push(base + n + ext);
+  const i = Number(img.dataset.intento || 0);
+  if (i < opciones.length) {
+    img.dataset.intento = i + 1;
+    img.src = opciones[i];
+    img.parentElement.dataset.src = opciones[i];
+  } else {
+    img.parentElement.outerHTML = '<div class="thumb">' + vacio + '</div>';
+  }
+}
+
 function miniatura(r){
   const u = urlFoto(r);
   const svgDef = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>`;
   if (!u) return `<div class="thumb">${svgDef}</div>`;
-  return `<button type="button" class="thumb" data-src="${esc(u)}" data-cap="${esc(r.codigo + ' — ' + r.descripcion)}" title="Clic para ampliar foto"><img src="${esc(u)}" loading="lazy" alt="" onerror="this.parentElement.outerHTML='<div class=thumb>${svgDef.replace(/"/g,'&quot;')}</div>'"></button>`;
+  return `<button type="button" class="thumb" data-src="${esc(u)}" data-cap="${esc(r.codigo + ' — ' + r.descripcion)}" title="Clic para ampliar foto"><img src="${esc(u)}" loading="lazy" alt="" onerror="otraFoto(this, '${svgDef.replace(/"/g,'&quot;')}')"></button>`;
 }
 
 function verFoto(b){
