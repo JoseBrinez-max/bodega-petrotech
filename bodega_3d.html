@@ -213,14 +213,25 @@ const carton=new THREE.MeshLambertMaterial({color:'#c9a574'});
 const de=(r,i)=>PROD.get(norma(r.kind==='esp'?r.name:r.lv[i].code))||[];
 function lienzo(texto){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
  g.fillStyle='#d5d9df';g.fillRect(0,0,128,128);g.fillStyle='#14233a';g.textAlign='center';g.textBaseline='middle';g.font='700 20px system-ui';g.fillText(texto,64,64,120);return c}
+// quita el fondo claro desde los bordes y deja el producto apoyado abajo
+function recortar(img,c){const k=Math.min(128/img.width,128/img.height),w=Math.max(1,Math.round(img.width*k)),h=Math.max(1,Math.round(img.height*k));
+ const a=document.createElement('canvas');a.width=w;a.height=h;const g=a.getContext('2d');g.drawImage(img,0,0,w,h);
+ const im=g.getImageData(0,0,w,h),D_=im.data,f=[D_[0],D_[1],D_[2]],pila=[],visto=new Uint8Array(w*h);
+ if(D_[3]>10&&Math.min(...f)>200){for(let x=0;x<w;x++)pila.push(x,x+(h-1)*w);for(let y=0;y<h;y++)pila.push(y*w,y*w+w-1);
+  while(pila.length){const q=pila.pop();if(visto[q])continue;visto[q]=1;const i=q*4;
+   if(Math.max(Math.abs(D_[i]-f[0]),Math.abs(D_[i+1]-f[1]),Math.abs(D_[i+2]-f[2]))>22)continue;
+   D_[i+3]=0;const x=q%w;if(x>0)pila.push(q-1);if(x<w-1)pila.push(q+1);if(q>=w)pila.push(q-w);if(q<w*(h-1))pila.push(q+w)}
+  g.putImageData(im,0,0)}
+ let x0=w,y0=h,x1=-1,y1=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(D_[(y*w+x)*4+3]>10){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+ if(x1<0){x0=y0=0;x1=w-1;y1=h-1}
+ const bw=x1-x0+1,bh=y1-y0+1,m=128/Math.max(bw,bh),o=c.getContext('2d');o.clearRect(0,0,128,128);o.drawImage(a,x0,y0,bw,bh,(128-bw*m)/2,128-bh*m,bw*m,bh*m)}
 // cada foto se descarga una sola vez, de a 6, para no trabar el celular
 const fotos=new Map(),cola=[];let bajando=0;
 function seguir(){while(bajando<6&&cola.length){const [p,c,t]=cola.shift(),img=new Image();bajando++;img.crossOrigin='anonymous';
- img.onload=()=>{const g=c.getContext('2d'),k=Math.min(128/img.width,128/img.height),w=img.width*k,h=img.height*k;
-  g.fillStyle='#fff';g.fillRect(0,0,128,128);g.drawImage(img,(128-w)/2,(128-h)/2,w,h);t.needsUpdate=true;bajando--;seguir()};
+ img.onload=()=>{recortar(img,c);t.needsUpdate=true;bajando--;seguir()};
  img.onerror=()=>{bajando--;seguir()};img.src=p.f+(p.f.includes('?')?'&':'?')+'v=3d'}}
 function cara(p){const k=p.c+'|'+p.f;let m=fotos.get(k);if(m)return m;const c=lienzo(p.c),t=new THREE.CanvasTexture(c);
- m=new THREE.MeshBasicMaterial({map:t});fotos.set(k,m);if(p.f)cola.push([p,c,t]);return m}
+ m=new THREE.SpriteMaterial({map:t,transparent:true,alphaTest:.3});fotos.set(k,m);if(p.f)cola.push([p,c,t]);return m}
 // geometrías compartidas
 function unir(partes){const pos=[],nor=[];for(const [w,h,d,x,y,z] of partes){const g=new THREE.BoxGeometry(w,h,d).toNonIndexed();g.translate(x,y,z);
  pos.push(...g.attributes.position.array);nor.push(...g.attributes.normal.array)}
@@ -231,6 +242,7 @@ const GAVETA=unir([[1,.08,1,0,-.46,0],[1,1,.06,0,0,-.47],[.06,.75,1,-.47,-.12,0]
 let cajas=[];
 function quitarCajas(){for(const m of cajas){m.parent.remove(m);const i=picks.indexOf(m);if(i>=0)picks.splice(i,1)}cajas=[]}
 function poner(geo,m,sx,sy,sz,pos,giro,padre=S){const o=new THREE.Mesh(geo,m);o.scale.set(sx,sy,sz);o.position.copy(pos);o.rotation.y=giro;padre.add(o);return o}
+function parado(m,s,pos,padre){const o=new THREE.Sprite(m);o.scale.set(s,s,1);o.position.copy(pos);padre.add(o);return o}
 // muebles especiales (como en las fotos): se arman mirando a +z y luego se giran
 const muebles=[];let nPL=0;
 for(const r of D.racks){const pl_=r.name.includes('ESTANTE PL'),mo=r.name.includes('MOSTRADOR'),to=r.name.includes('TORNILL');if(!(pl_||mo||to))continue;
@@ -255,7 +267,7 @@ function crearTodas(){quitarCajas();
  for(const M of muebles){let lista=de(M.r,0);const n=Math.ceil(lista.length/M.partes);lista=lista.slice(M.parte*n,(M.parte+1)*n);
   const max=M.slots.length,ver=lista.length>max?max-1:lista.length,s=Math.min(M.bw,M.bh)*.95;
   for(let j=0;j<ver+(lista.length>ver?1:0);j++){const p=j<ver?lista[j]:null,v=M.slots[j],z=M.prof/2+.004;
-   const o=poner(FRENTE,cara(p||{c:'+'+(lista.length-ver)}),s,s,1,new THREE.Vector3(v.x,v.y,z),0,M.g);
+   const o=parado(cara(p||{c:'+'+(lista.length-ver)}),s*1.1,new THREE.Vector3(v.x,v.y,z+.03),M.g);
    o.userData={r:M.r,i:0,prod:p,esCaja:true};picks.push(o);cajas.push(o)}}
  for(const r of D.racks){const G=r.geo;if(!G||r.kind==='esp')continue;
   const along=G.along,largo=(along?G.h:G.w)*K-.1,fondo=Math.max(.1,(along?G.w:G.h)*K-.04),giro=along?Math.PI/2:0;
@@ -264,8 +276,8 @@ function crearTodas(){quitarCajas();
    const paso=Math.min(.29,largo/total),s=paso-.02,y=.06+i*HN+.045+s/2;
    for(let j=0;j<total;j++){const p=j<ver?lista[j]:null,f=cara(p||{c:'+'+(lista.length-ver)}),d=.05+paso*(j+.5);
     const pos=new THREE.Vector3(along?X(G.x+G.w/2):X(G.x)+d,y,along?Z(G.y)+d:Z(G.y+G.h/2));
-    const o=poner(CUBO,carton,s,s,fondo,pos,giro);o.userData={r,i,prod:p,esCaja:true};picks.push(o);cajas.push(o);
-    for(const q of [0,Math.PI]){const a=giro+q,c=poner(FRENTE,f,s,s,1,pos,a);c.position.x+=Math.sin(a)*(fondo/2+.003);c.position.z+=Math.cos(a)*(fondo/2+.003);cajas.push(c)}}})}
+    const o=poner(CUBO,carton,s,s,fondo,pos,giro);o.userData={r,i,prod:p,esCaja:true};o.visible=false;picks.push(o);cajas.push(o);
+    cajas.push(parado(f,s,pos,S))}})}
  seguir()}
 function mostrar(r,i){selActual={r,i};const lista=de(r,i);listar(lista);marca.material.opacity=.2;return lista.length>0}
 function listar(lista){const caja=$('prod');caja.innerHTML='';document.body.classList.toggle('conprod',!!lista?.length);if(!lista)return;
