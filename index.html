@@ -201,6 +201,17 @@ body.pl-bloqueo{overflow:hidden}
  #plEscena.grande .plano-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,3fr) minmax(0,2fr)}
  #plEscena.grande .plano-detalle{overflow-y:auto}
 }
+/* pantalla grande: todo guardado en el botón ☰ */
+#bMenu{display:none}
+#plEscena.grande{padding:0}
+#plEscena.grande #bMenu{display:block;position:absolute;top:8px;right:8px;z-index:3;width:42px;height:42px;padding:0;font-size:20px}
+#plEscena.grande.en3d #bMenu{display:none}
+#plEscena.grande .pl-botones,#plEscena.grande #pEstado,#plEscena.grande .plano-detalle{display:none}
+#plEscena.grande .plano-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#plEscena.grande #svgStage,#plEscena.grande #visor3d{border:0;border-radius:0}
+#plEscena.grande.menu .pl-botones{display:flex;flex-direction:column;align-items:stretch;position:absolute;top:56px;right:8px;z-index:12;margin:0;padding:8px;background:var(--card);border:1px solid var(--br);border-radius:12px;box-shadow:0 4px 18px #0004}
+#plEscena.grande.menu .plano-detalle{display:block;position:absolute;left:8px;right:8px;bottom:8px;height:auto;max-height:50%;z-index:11;box-shadow:0 4px 18px #0004}
+@media (min-width:821px){#plEscena.grande.menu .plano-detalle{left:auto;top:168px;width:340px;max-height:none}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
@@ -265,6 +276,7 @@ body.pl-bloqueo{overflow:hidden}
       </div>
 
       <div id="plEscena">
+      <button type="button" class="sec" id="bMenu" aria-label="Menú" aria-expanded="false">☰</button>
       <div class="pl-botones"><button type="button" class="sec" id="bVer3d">🧊 Ver en 3D</button><button type="button" class="sec" id="bGrande">⛶ Pantalla grande</button></div>
       <div class="meta" id="pEstado">Cargando plano de la bodega…</div>
       <div class="plano-grid">
@@ -753,11 +765,21 @@ $("bVer3d").onclick = () => {
   const ver3d = f.hidden;
   f.hidden = !ver3d;
   $("svgStage").hidden = ver3d;
+  $("plEscena").classList.toggle("en3d", ver3d);
+  menuPlano(false);
   $("bVer3d").textContent = ver3d ? "🗺️ Ver plano 2D" : "🧊 Ver en 3D";
-  if (ver3d && !f.src) f.src = "bodega_3d.html";
+  if (ver3d && !f.src) f.src = "bodega_3d.html?v=2";
   if (!ver3d) { actualizarTransformSvg(); if (ubiActual) seleccionarUbicacionPlano(ubiActual); }
 };
+function menuPlano(on){
+  $("plEscena").classList.toggle("menu", on);
+  $("bMenu").textContent = on ? "✕" : "☰";
+  $("bMenu").setAttribute("aria-expanded", on);
+}
+$("bMenu").onclick = () => menuPlano(!$("plEscena").classList.contains("menu"));
 function pantallaGrande(on){
+  menuPlano(false);
+  al3d({ tipo: "grande", on });
   $("plEscena").classList.toggle("grande", on);
   document.body.classList.toggle("pl-bloqueo", on);
   $("bGrande").textContent = on ? "✕ Salir de pantalla grande" : "⛶ Pantalla grande";
@@ -767,8 +789,12 @@ $("bGrande").onclick = () => pantallaGrande(!$("plEscena").classList.contains("g
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("visor").hidden) pantallaGrande(false); });
 window.addEventListener("message", e => {
   if (e.source !== $("visor3d").contentWindow) return;
+  if (e.data?.tipo === "app") {
+    if (e.data.accion === "salir") pantallaGrande(false);
+    if (e.data.accion === "2d" && !$("visor3d").hidden) $("bVer3d").click();
+  }
   if (e.data?.tipo === "mover") guardarPosicion(e.data.clave, e.data.x, e.data.y);
-  if (e.data?.tipo === "listo") { enviarProductos(); enviarPosiciones(); if (ubiActual) enviarAl3d(ubiActual); }
+  if (e.data?.tipo === "listo") { al3d({ tipo: "grande", on: $("plEscena").classList.contains("grande") }); enviarProductos(); enviarPosiciones(); if (ubiActual) enviarAl3d(ubiActual); }
   if (e.data?.tipo === "ubi") seleccionarUbicacionPlano(e.data.codigo);
 });
 

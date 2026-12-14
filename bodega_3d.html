@@ -25,11 +25,26 @@ body.andando #niv{max-height:18vh}
 #prod .det{margin-top:6px;border-top:1px solid #c5ced9;padding-top:6px}
 #prod .det img{width:100%;height:120px}
 body.conprod #niv{max-height:14vh}
+/* pantalla grande o celular: menús guardados en el botón ☰ y ficha reducida a su título */
+#mb,#solo,#mas{display:none}
+body.compacto #mb{display:block;position:fixed;left:8px;top:8px;z-index:3;width:42px;height:42px;padding:0;font-size:20px;background:#fffd}
+body.compacto #top{display:none;top:56px;right:auto;width:min(330px,calc(100% - 16px));max-height:calc(100% - 120px);overflow-y:auto;box-sizing:border-box;padding:8px;background:#fffffff2;border-radius:12px;box-shadow:0 4px 18px #0004;z-index:3}
+body.compacto.menu #top{display:flex}
+body.compacto.grande #solo{display:contents}
+body.compacto #info{width:auto;max-width:min(300px,calc(100% - 16px));padding:7px 10px;box-sizing:border-box}
+body.compacto #mas{display:inline-block;margin-left:8px;padding:3px 9px;font-size:12px;vertical-align:middle}
+body.compacto #info:not(.abierto)>:is(#sub,#niv,#prod){display:none}
+body.compacto #info.abierto{width:min(300px,calc(100% - 16px));max-height:60vh;overflow-y:auto}
+body.compacto.andando #info{max-width:calc(100% - 172px)}
+body.compacto.andando #info.abierto{bottom:118px;max-width:calc(100% - 16px);max-height:45vh}
+body.compacto #pad{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,46px);gap:5px}
+body.compacto #pad button{background:#fffa}
 </style></head><body>
+<button id="mb" aria-label="Menú" aria-expanded="false">☰</button>
 <div id="top"><input id="q" list="codes" placeholder="Buscar ubicación, ej. A4-E2-S1-ENT3"><datalist id="codes"></datalist>
-<button id="vr">🚶 Recorrer</button><button id="v3">Vista 3D</button><button id="v2">Desde arriba</button><button id="vm">Bajar muros</button><button id="vl">Ocultar letreros</button><button id="ub" hidden>✋ Ubicar productos</button><span id="zonas"></span></div>
+<button id="vr">🚶 Recorrer</button><button id="v3">Vista 3D</button><button id="v2">Desde arriba</button><button id="vm">Bajar muros</button><button id="vl">Ocultar letreros</button><button id="ub" hidden>✋ Ubicar productos</button><span id="zonas"></span><span id="solo"><button id="a2d">🗺️ Ver plano 2D</button><button id="asal">✕ Salir de pantalla grande</button></span></div>
 <div id="pad" hidden><span></span><button data-k="w" aria-label="Avanzar">▲</button><span></span><button data-k="arrowleft" aria-label="Girar a la izquierda">↶</button><button data-k="s" aria-label="Retroceder">▼</button><button data-k="arrowright" aria-label="Girar a la derecha">↷</button></div>
-<div id="info"><b id="tit">Toca un estante</b><div id="sub">Arrastra para girar · rueda o pellizco para acercar · clic derecho o dos dedos para mover.</div><div id="niv"></div><div id="prod"></div></div>
+<div id="info"><b id="tit">Toca un estante</b><button id="mas" aria-expanded="false">Ver ▴</button><div id="sub">Arrastra para girar · rueda o pellizco para acercar · clic derecho o dos dedos para mover.</div><div id="niv"></div><div id="prod"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
@@ -370,7 +385,7 @@ R.domElement.addEventListener('pointerdown',e=>dn=[e.clientX,e.clientY]);
 R.domElement.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6)return;
  p.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(p,C);const hs=ray.intersectObjects(picks);let h=hs.find(x=>x.object.userData.esCaja&&x.distance<hs[0].distance+.4)||hs[0];if(andando&&h){const m=ray.intersectObjects(muros,true)[0];if(h.distance>8||(m&&m.distance<h.distance))h=null}
  if(h){const u=h.object.userData;
-  if(u.r.re){limpiar();actual='';$('tit').textContent=u.r.name;$('sub').textContent='';listar(de(u.r,0));if(u.prod)detalle(u.prod);return}elegir(u.r,u.i);if(u.prod)detalle(u.prod);return}
+  if(u.r.re){limpiar();actual='';$('tit').textContent=u.r.name;$('sub').textContent='';listar(de(u.r,0));if(u.prod){detalle(u.prod);ficha(true)}return}elegir(u.r,u.i);if(u.prod){detalle(u.prod);ficha(true)}return}
  if(andando)return;
  const z=ray.intersectObjects(Object.values(ZONAS).map(z=>z.t))[0];if(z)elegirZona(z.object.userData.zona,false)});
 function vista(top){const f=Math.max(1,1.5/C.aspect);O.target.set(0,0,-3.3);top?C.position.set(0,45*f,-3.29):C.position.set(-9*f,23*f,22*f);O.update()}
@@ -439,5 +454,18 @@ R.domElement.addEventListener('pointerdown',e=>{window.focus();if(andando&&!arra
 R.domElement.addEventListener('pointermove',e=>{if(!andando||!arrastre||e.pointerId!==arrastre.id)return;
  rumbo+=(e.clientX-arrastre.x)*.005;mira=Math.max(-1.1,Math.min(.9,mira+(e.clientY-arrastre.y)*.004));arrastre.x=e.clientX;arrastre.y=e.clientY});
 for(const ev of ['pointerup','pointercancel'])R.domElement.addEventListener(ev,e=>{if(arrastre&&e.pointerId===arrastre.id)arrastre=null});
+// ---- menú pequeño ----
+const chico=matchMedia('(max-width:820px),(max-height:500px)');let grande=false;
+function menu(on){document.body.classList.toggle('menu',on);$('mb').textContent=on?'✕':'☰';$('mb').setAttribute('aria-expanded',on)}
+function ficha(on){$('info').classList.toggle('abierto',on);$('mas').textContent=on?'Cerrar ▾':'Ver ▴';$('mas').setAttribute('aria-expanded',on)}
+function compactar(){document.body.classList.toggle('compacto',grande||chico.matches);document.body.classList.toggle('grande',grande);menu(false);ficha(false)}
+$('mb').onclick=()=>menu(!document.body.classList.contains('menu'));
+$('mas').onclick=()=>ficha(!$('info').classList.contains('abierto'));
+$('top').addEventListener('click',e=>{if(e.target.closest('button')){menu(false);ficha(false)}});
+R.domElement.addEventListener('pointerdown',()=>menu(false));
+$('a2d').onclick=()=>parent.postMessage({tipo:'app',accion:'2d'},'*');
+$('asal').onclick=()=>parent.postMessage({tipo:'app',accion:'salir'},'*');
+addEventListener('message',e=>{if(e.source!==parent||e.data?.tipo!=='grande'||grande===e.data.on)return;grande=e.data.on;compactar()});
+chico.addEventListener('change',compactar);compactar();
 vista(false);(function loop(ms=0){const dt=Math.min(.05,(ms-ultimo)/1000);ultimo=ms;andando?caminar(Math.max(0,dt)):O.update();R.render(S,C);requestAnimationFrame(loop)})();
 </script></body></html>
