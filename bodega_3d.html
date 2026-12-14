@@ -119,6 +119,8 @@ for(const r of D.racks){let [x,y,w,h]=r.b;const n=r.lv.length;
  if(r.name!=='A1 HSE')sign(r.name,X(x+fw/2),H+.3,Z(y+fh/2),.62)}
 // repisa flotante de A2: una sola tabla, del ancho de la ventana y a la altura de su borde de abajo
 {const [v0,v1]=VENT[0];pl(v0,222.5,v1-v0,20,.05,'#c9965f',V0)}
+// la misma tabla por fuera, en el corredor: espejo de la de adentro respecto al muro (y=217)
+{const [v0,v1]=VENT[0];pl(v0,2*217-222.5-20,v1-v0,20,.05,'#c9965f',V0)}
 // oficina
 for(const [x,y,w,h] of D.desks){pl(x,y,w,h,.07,'#a8713f',.72);for(const px of [x+4,x+w-4])for(const py of [y+4,y+h-4])box(.07,.72,.07,'#6e4522',X(px),.36,Z(py))}
 function grupo(x,y,ang){const g=new THREE.Group();g.position.set(X(x),0,Z(y));g.rotation.y=-ang*Math.PI/180;S.add(g);return g}
@@ -157,6 +159,18 @@ for(let i=0;i<8;i++)arch(712+i*49,901);for(let i=0;i<5;i++){arch(712,646+i*49);a
 // corredor de 103 de ancho arriba, a la derecha y abajo, con sus dos líneas amarillas
 for(const [x,y,w,h] of [[70,112,1646,103],[1613,215,103,848],[70,960,1543,103]])pl(x,y,w,h,.15,'#d8dce0',-.14);
 for(const [x,y,w,h] of [[70,115,1646,3],[70,209,1549,3],[1616,209,3,757],[1713,115,3,945],[70,963,1549,3],[70,1057,1646,3]])pl(x,y,w,h,.012,'#e0a800',.01);
+// techo del corredor de arriba: desde donde inicia el patio (x=70) hasta el límite de A2 (x=754)
+const TECHO={x0:70,x1:754,yf:107,ym:217,hf:2.45,hm:2.75,n:5};
+TECHO.postes=Array.from({length:TECHO.n+1},(_,i)=>TECHO.x0+3+i*(TECHO.x1-TECHO.x0-6)/TECHO.n);
+{const {x0,x1,yf,ym,hf,hm,postes}=TECHO,largo=(x1-x0)*K,fondo=(ym-yf)*K,ang=Math.atan2(hm-hf,fondo),inc=Math.hypot(fondo,hm-hf);
+ const tubo='#5b6472',xc=X((x0+x1)/2),zc=Z((yf+ym)/2),yc=(hf+hm)/2;
+ // lámina inclinada hacia afuera, semitransparente para ver lo que hay debajo
+ const teja=new THREE.MeshLambertMaterial({color:'#9fb4c9',transparent:true,opacity:.55,depthWrite:false});
+ const t=box(largo,.03,inc,teja,xc,yc+.07,zc);t.rotation.x=-ang;t.castShadow=false;
+ // tubos: vigas a lo largo (afuera y contra el muro), parales y travesaños
+ for(const [y,h] of [[yf,hf],[ym,hm]])cyl(.045,largo,tubo,xc,h,Z(y)).rotation.z=Math.PI/2;
+ for(const x of postes){cyl(.055,hf,tubo,X(x),hf/2,Z(yf));cyl(.11,.03,tubo,X(x),.025,Z(yf));
+  cyl(.035,inc,tubo,X(x),yc,zc).rotation.x=Math.PI/2-ang}}
 // patio con carpa a dos aguas: lados azules, abierta hacia la derecha
 {const x0=70,x1=381,y0=-211,y1=100,ym=(y0+y1)/2,alero=2.4,cumbre=4;
  pl(x0,y0,x1-x0,y1-y0,.15,'#cfd8e3',-.14);
@@ -381,6 +395,7 @@ OBS.push(...D.desks,[430,549,261.6,28],[572,899,48,50],[1755,1100,310,120]);
 for(let i=0;i<8;i++)OBS.push([712+i*49,901,44,44]);
 for(let i=0;i<5;i++)OBS.push([712,646+i*49,44,44],[1062,646+i*49,44,44]);
 for(const [x,y] of [[542,662],[609,821],[466,773],[475,866]])OBS.push([x-15,y-15,30,30]);
+for(const x of TECHO.postes)OBS.push([x-3,TECHO.yf-3,6,6]); // tubos del techo
 OBS.push([138,255,52,70],[70,-214,311,6],[70,97,311,6],[67,-211,6,311]); // gata y carpa del patio
 const RP=9,OJO=1.6;
 const libre=(x,y)=>x>20&&x<2100&&y>-260&&y<1260&&!OBS.some(([ox,oy,w,h])=>x>ox-RP&&x<ox+w+RP&&y>oy-RP&&y<oy+h+RP);
