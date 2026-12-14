@@ -254,7 +254,7 @@ for(const r of D.racks){const pl_=r.name.includes('ESTANTE PL'),mo=r.name.includ
  const g=new THREE.Group();g.position.set(X(x+w/2),0,Z(y+h/2));g.rotation.y=giro;S.add(g);
  for(const e of levels[r.name])if(e.r===r)e.m.visible=false;
  const filas=to?16:mo?5:10,alto=to?2.3:mo?1.35:1.55,base=pl_?.3:.06,paso=alto/filas,cols=to?6:Math.max(5,Math.round(ancho/(mo?.24:.27))),cw=(ancho-.08)/cols;
- const c=to?'#27398f':mo?'#25282d':'#b9c0c9',B=(bw,bh,bd,col,bx,by,bz)=>box(bw,bh,bd,col,bx,by,bz,g);
+ const c=to?'#27398f':mo?'#5a6068':'#b9c0c9',B=(bw,bh,bd,col,bx,by,bz)=>box(bw,bh,bd,col,bx,by,bz,g);
  for(const q of [-1,1])B(.045,base+alto+.05,to?prof:.045,c,q*ancho/2,(base+alto+.05)/2,to?0:-prof/2+.03);
  if(mo)for(const q of [-1,1])B(.045,alto+.11,.045,c,q*ancho/2,(alto+.11)/2,prof/2-.03);
  if(pl_)for(const q of [-1,1])B(.06,.05,prof+.16,c,q*ancho/2,.03,0);
@@ -263,7 +263,7 @@ for(const r of D.racks){const pl_=r.name.includes('ESTANTE PL'),mo=r.name.includ
  const slots=[];g.updateMatrixWorld();
  for(let i=filas-1;i>=0;i--)for(let j=0;j<cols;j++)slots.push(new THREE.Vector3(-ancho/2+.04+cw*(j+.5),base+i*paso+paso*.45,0));
  const bh=paso*(to?.8:.7),bw=cw*.92;
- if(!to){const im=new THREE.InstancedMesh(GAVETA,mat(mo?'#1b1d21':rojo?'#c4161c':'#1d4fc4'),slots.length),o=new THREE.Object3D();
+ if(!to){const im=new THREE.InstancedMesh(GAVETA,mat(mo?'#474c53':rojo?'#c4161c':'#1d4fc4'),slots.length),o=new THREE.Object3D();
   slots.forEach((v,j)=>{o.position.copy(v);o.scale.set(bw,bh,prof);o.updateMatrix();im.setMatrixAt(j,o.matrix)});g.add(im)}
  muebles.push({r,g,slots,bw,bh,prof,to,parte:pl_?(rojo?1:0):0,partes:pl_?2:1})}
 const sitio=(name,re)=>({name,re,kind:'esp',lv:[{n:1}]});
