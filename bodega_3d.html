@@ -154,8 +154,9 @@ for(let i=0;i<8;i++)arch(712+i*49,901);for(let i=0;i<5;i++){arch(712,646+i*49);a
  ball(.032,'#e8849b',0,.53,-.48,g);
  const t=mesh(new THREE.TorusGeometry(.34,.065,8,24,2.4),'#6d737d',.02,.27,.2,g);t.rotation.x=Math.PI/2;t.rotation.z=-.3}
 // pasillo exterior entre la bodega y el patio
-pl(70,112,1541,103,.15,'#d8dce0',-.14);
-for(const y of [115,209])pl(70,y,1541,3,.012,'#e0a800',.01);
+// corredor de 103 de ancho arriba, a la derecha y abajo, con sus dos líneas amarillas
+for(const [x,y,w,h] of [[70,112,1646,103],[1613,215,103,848],[70,960,1543,103]])pl(x,y,w,h,.15,'#d8dce0',-.14);
+for(const [x,y,w,h] of [[70,115,1646,3],[70,209,1549,3],[1616,209,3,757],[1713,115,3,945],[70,963,1549,3],[70,1057,1646,3]])pl(x,y,w,h,.012,'#e0a800',.01);
 // patio con carpa a dos aguas: lados azules, abierta hacia la derecha
 {const x0=70,x1=381,y0=-211,y1=100,ym=(y0+y1)/2,alero=2.4,cumbre=4;
  pl(x0,y0,x1-x0,y1-y0,.15,'#cfd8e3',-.14);
@@ -169,7 +170,7 @@ for(const y of [115,209])pl(70,y,1541,3,.012,'#e0a800',.01);
  cara([[x0,0,y0],[x0,0,y1],[x0,alero,y1],[x0,cumbre,ym],[x0,alero,y0]]);
  box((x1-x0)*K,.06,.06,'#5b6472',X((x0+x1)/2),cumbre,Z(ym))}
 // dique de lubricantes: en diagonal, abajo a la derecha de la esquina donde termina A4 (1611.4, 958)
-const DQ={x:1651,y:998,w:310,h:120};
+const DQ={x:1755,y:1100,w:310,h:120};
 pl(DQ.x,DQ.y,DQ.w,DQ.h,.06,'#f3e4b8');for(const [x,y,w,h] of [[DQ.x,DQ.y,DQ.w,8],[DQ.x,DQ.y+DQ.h-8,DQ.w,8],[DQ.x,DQ.y,8,DQ.h],[DQ.x+DQ.w-8,DQ.y,8,DQ.h]])pl(x,y,w,h,.25,'#e0a800');
 for(let i=0;i<6;i++){const x=X(DQ.x+40+i*46),z=Z(DQ.y+60),c=i%2?'#b5402f':'#2f6db0';cyl(.38,1,c,x,.56,z);for(const y of [.35,.75])cyl(.4,.05,'#1f2a3a',x,y,z)}
 // letreros
@@ -268,8 +269,8 @@ for(const r of D.racks){const pl_=r.name.includes('ESTANTE PL'),mo=r.name.includ
 const sitio=(name,re)=>({name,re,kind:'esp',lv:[{n:1}]});
 const SUELOS=[[sitio('PATIO',/PATIO|CARPA/),[],.6],[sitio('DIQUE LUBRICANTES',/DIQUE|LUBRICANTE/),[],.4]];
 for(let i=0;i<5;i++)for(let j=0;j<8;j++)SUELOS[0][1].push([X(345-i*60),.02,Z(-180+j*37)]);
-for(let i=0;i<6;i++)SUELOS[1][1].push([X(1651+40+i*46),1.08,Z(998+60)]);
-for(const f of [12,108])for(let i=0;i<8;i++)SUELOS[1][1].push([X(1651+22+i*38),.08,Z(998+f)]);
+for(let i=0;i<6;i++)SUELOS[1][1].push([X(1755+40+i*46),1.08,Z(1100+60)]);
+for(const f of [12,108])for(let i=0;i<8;i++)SUELOS[1][1].push([X(1755+22+i*38),.08,Z(1100+f)]);
 function crearTodas(){quitarCajas();
  for(const M of muebles){let lista=de(M.r,0);const n=Math.ceil(lista.length/M.partes);lista=lista.slice(M.parte*n,(M.parte+1)*n);
   const max=M.slots.length,ver=lista.length>max?max-1:lista.length,s=Math.min(M.bw,M.bh)*.95;
@@ -376,13 +377,13 @@ for(const w of D.walls)if(w.c==='#2b3444'){const [a,b,c,d]=w.a;OBS.push([Math.mi
 for(const r of D.racks){let [x,y,w,h]=r.b;
  if(r.kind!=='esp'){const hse=r.name==='A1 HSE',along=hse?h>w:!(w>h*1.3),d=Math.min(hse?34:52,along?w:h);if(along){x+=(w-d)/2;w=d}else{y+=(h-d)/2;h=d}}
  OBS.push([x,y,w,h])}
-OBS.push(...D.desks,[430,549,261.6,28],[572,899,48,50],[1651,998,310,120]);
+OBS.push(...D.desks,[430,549,261.6,28],[572,899,48,50],[1755,1100,310,120]);
 for(let i=0;i<8;i++)OBS.push([712+i*49,901,44,44]);
 for(let i=0;i<5;i++)OBS.push([712,646+i*49,44,44],[1062,646+i*49,44,44]);
 for(const [x,y] of [[542,662],[609,821],[466,773],[475,866]])OBS.push([x-15,y-15,30,30]);
 OBS.push([138,255,52,70],[70,-214,311,6],[70,97,311,6],[67,-211,6,311]); // gata y carpa del patio
 const RP=9,OJO=1.6;
-const libre=(x,y)=>x>20&&x<2000&&y>-260&&y<1150&&!OBS.some(([ox,oy,w,h])=>x>ox-RP&&x<ox+w+RP&&y>oy-RP&&y<oy+h+RP);
+const libre=(x,y)=>x>20&&x<2100&&y>-260&&y<1260&&!OBS.some(([ox,oy,w,h])=>x>ox-RP&&x<ox+w+RP&&y>oy-RP&&y<oy+h+RP);
 let andando=false,px=502,py=262,rumbo=Math.PI,mira=-.08,ultimo=0,arrastre=null;
 const teclas=new Set();
 function ponerCamara(){C.position.set(X(px),OJO,Z(py));C.rotation.set(mira,rumbo,0,'YXZ')}
