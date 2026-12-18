@@ -786,7 +786,7 @@ $("bVer3d").onclick = () => {
   $("plEscena").classList.toggle("en3d", ver3d);
   menuPlano(false);
   $("bVer3d").textContent = ver3d ? "🗺️ Ver plano 2D" : "🧊 Ver en 3D";
-  if (ver3d && !f.src) f.src = "bodega_3d.html?v=2";
+  if (ver3d && !f.src) f.src = "bodega_3d.html?v=3";
   if (!ver3d) { actualizarTransformSvg(); if (ubiActual) seleccionarUbicacionPlano(ubiActual); }
 };
 function menuPlano(on){
