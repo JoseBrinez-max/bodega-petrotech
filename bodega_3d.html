@@ -168,7 +168,7 @@ for(const r of D.racks){let [x,y,w,h]=r.b;const n=r.lv.length;r.grp=CUR=new THRE
 CUR=S;
 // (la repisa flotante de una sola tabla de la ventana de A2 fue reemplazada por el estante 'A2-VENTANA' de arriba)
 // ---- 3) riel flotante de chuzos: junto a la ventana de A2, desde el estante de la pared izquierda hasta el marco de la ventana ----
-const RIEL={name:'A2-RIEL-CHUZOS',key:'A2-RIEL-CHUZOS',kind:'esp',re:/^A2RIELCHUZOS$/,lv:[{n:1}]},RIEL_ITEMS=['her_0006 con_2581','her_0004 con_2509'],RIEL_N=5,RIEL_YB=1.55;
+const RIEL={name:'A2-RIEL-CHUZOS',key:'A2-RIEL-CHUZOS',kind:'esp',re:/^A2RIELCHUZOS$/,lv:[{n:1}]},RIEL_ITEMS=['her_0006 con_2581'],RIEL_N=5,RIEL_YB=1.55;
 const RIEL_G={x0:X(123),x1:X(188),zp:Z(217)+.07};RIEL_G.zb=RIEL_G.zp+.075;
 {const g=new THREE.Group();S.add(g);RIEL.grp=g;CUR=g;
  const {x0,x1,zp,zb}=RIEL_G,L=x1-x0,xc=(x0+x1)/2,AL='#cfd4db',PL='#e3e7ec',tag=m=>{m.userData={r:RIEL,i:0};picks.push(m);return m};
@@ -180,12 +180,6 @@ const RIEL_G={x0:X(123),x1:X(188),zp:Z(217)+.07};RIEL_G.zb=RIEL_G.zp+.075;
  const gancho=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0,0,0],[0,-.06,0],[0,-.11,.008],[0,-.14,.035],[0,-.125,.07],[0,-.09,.068]].map(a=>new THREE.Vector3(...a))),20,.0075,6,false);
  for(let j=0;j<RIEL_N;j++)tag(mesh(gancho,AL,x0+L*(j+.5)/RIEL_N,RIEL_YB,zb));
  CUR=S}
-// ---- 4) ítem con_0112: pedestal naranja con flecha y letrero, junto a la entrada de A2 ----
-const DESTR={name:'con_0112',key:'con_0112',kind:'esp',re:/^CON0112$/,lv:[{n:1}]},DEST={x:545,y:325};
-{const g=new THREE.Group();S.add(g);DESTR.grp=g;CUR=g;const px=X(DEST.x),pz=Z(DEST.y),tag=m=>{m.userData={r:DESTR,i:0};picks.push(m);return m};
- tag(box(.5,.72,.5,'#2b3444',px,.36,pz));tag(box(.58,.05,.58,'#f58220',px,.745,pz));
- const fl=mesh(new THREE.ConeGeometry(.13,.28,4),'#f58220',px,2.0,pz);fl.rotation.x=Math.PI;tag(fl);
- sign('con_0112',px,2.4,pz,.85,'#f58220');CUR=S}
 // la misma tabla por fuera, en el corredor: espejo de la de adentro respecto al muro (y=217)
 {const [v0,v1]=VENT[0];pl(v0,2*217-222.5-20,v1-v0,20,.05,'#c9965f',V0)}
 // oficina
@@ -388,11 +382,11 @@ function crearTodas(){quitarCajas();
   const [zx,zy,zw,zh]=ZONAS[k].b,huecos=[];for(let y=zy+30;y<zy+zh-20;y+=34)for(let x=zx+25;x<zx+zw-20;x+=34)if(libre(x,y))huecos.push([x,y]);
   const r=sitio(k+' (en el piso)',new RegExp('^'+k+'$'));
   lista.forEach((p,j)=>{const clave=k+'|'+p.c,[x,y]=POS[clave]||huecos[j%huecos.length]||[zx+zw/2,zy+zh/2];
-   const base=box(.34,.04,.34,'#c9a574',X(x),.03,Z(y)),o=parado(cara(p),.46,new THREE.Vector3(X(x),.28,Z(y)),S);
+   const base=box(.34,.04,.34,new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),X(x),.03,Z(y)),o=parado(cara(p),.46,new THREE.Vector3(X(x),.28,Z(y)),S);
    o.userData={r,i:0,prod:p,esCaja:true,clave,base};base.userData={...o.userData,figura:o,clave:undefined};
    picks.push(o,base);cajas.push(o,base);regProd(clave,base,o)})}
  $('ub').hidden=!hayPiso;
- colgarRiel();destacar();seguir()}
+ colgarRiel();seguir()}
 // ================= ALTURA (eje Y) de lo que está en A1, A2, A3 y A4 =================
 const GUARD={};let altKey=null;
 try{Object.assign(GUARD,JSON.parse(localStorage.getItem('bodega3d_alturas')||'{}'))}catch(e){}
@@ -400,7 +394,7 @@ Object.assign(ELEV,GUARD);
 const zonaDe=(x,y)=>Object.keys(ZONAS).find(k=>{const [zx,zy,zw,zh]=ZONAS[k].b;return x>=zx&&x<=zx+zw&&y>=zy&&y<=zy+zh});
 const movGrupo=r=>({label:r.key,apply(cm){const dy=cm/100;r.dy=dy;for(const g of [r.grp,r.mg])if(g){g.position.y=dy;g.updateMatrixWorld(true)}if(marca.visible&&sel.length)marcar(sel)}});
 for(const r of D.racks){const [x,y,w,h]=r.b;if(zonaDe(x+w/2,y+h/2))MOV['r:'+r.key]=movGrupo(r)}
-MOV['r:'+RIEL.key]=movGrupo(RIEL);MOV['r:'+DESTR.key]=movGrupo(DESTR);
+MOV['r:'+RIEL.key]=movGrupo(RIEL);
 // productos sin estante (en el piso): cada uno con su altura
 function regProd(clave,base,o){const k='p:'+clave;MOV[k]={label:clave,apply(cm){const dy=cm/100;base.position.y=.03+dy;o.position.y=.28+dy}};MOV[k].apply(ELEV[k]||0)}
 for(const k in MOV)MOV[k].apply(ELEV[k]||0);
@@ -430,9 +424,10 @@ addEventListener('message',e=>{if(e.source!==parent||e.data?.tipo!=='alturas')re
  for(const k in GUARD)delete GUARD[k];Object.assign(GUARD,m);for(const k in MOV){ELEV[k]=GUARD[k]||0;MOV[k].apply(ELEV[k])}altPintar()});
 // ---- riel de chuzos: cuelga los ítems her_0006 con_2581 y her_0004 con_2509 (con su foto cuando la app los envía; si no, con su etiqueta) ----
 const normX=t=>String(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-let rielItems=[],destCard=null;
+let rielItems=[];
 function colgarRiel(){for(const o of rielItems){if(o.parent)o.parent.remove(o);const i=picks.indexOf(o);if(i>=0)picks.splice(i,1)}rielItems=[];
- const lista=[...de(RIEL,0)],todos=[...PROD.values()].flat();
+ const todos=[...PROD.values()].flat();
+ const lista=[]; // el riel muestra solo el elemento autorizado en RIEL_ITEMS
  for(const it of RIEL_ITEMS){const k=normX(it),kc=normX(it.split(/\s+/)[1]||it),
    esIt=p=>{const h=normX(p.c+' '+(p.d||''));return h.includes(k)||h.includes(kc)},p=todos.find(esIt);
   if(p){if(!lista.includes(p))lista.push(p)}else if(!lista.some(esIt))lista.push({c:it,d:'Ítem para colgar en el riel de chuzos',f:'',q:'',un:''})}
@@ -443,15 +438,10 @@ function colgarRiel(){for(const o of rielItems){if(o.parent)o.parent.remove(o);c
   const c=document.createElement('canvas');c.width=192;c.height=48;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,192,48);
   g.fillStyle='#14233a';g.font='700 28px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(p.c,96,25,184);
   rielItems.push(poner(FRENTE,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}),s*1.05,s*.26,1,new THREE.Vector3(hx,gy+.02-s-.05,zc+.003),0,RIEL.grp))}}
-// ---- ítem con_0112: siempre visible sobre su pedestal ----
-function destacar(){if(destCard){if(destCard.parent)destCard.parent.remove(destCard);const i=picks.indexOf(destCard);if(i>=0)picks.splice(i,1)}
- const p=[...PROD.values()].flat().find(p=>normX(p.c+' '+(p.d||'')).includes('CON0112'))||{c:'con_0112',d:'Ítem ubicado en un lugar visible: A2, junto a la entrada',f:'',q:'',un:''};
- const o=parado(cara(p),.62,new THREE.Vector3(X(DEST.x),1.1,Z(DEST.y)),DESTR.grp);o.userData={r:DESTR,i:0,prod:p,esCaja:true};picks.push(o);destCard=o}
-const EXTRAS={A2RIELCHUZOS:{n:'A2-RIEL-CHUZOS',sub:'Riel flotante de chuzos junto a la ventana de A2',t:()=>[(RIEL_G.x0+RIEL_G.x1)/2,RIEL_YB-.3,RIEL_G.zb]},
- CON0112:{n:'con_0112',sub:'Pedestal naranja, junto a la entrada de A2',t:()=>[X(DEST.x),1.1,Z(DEST.y)]}};
+const EXTRAS={A2RIELCHUZOS:{n:'A2-RIEL-CHUZOS',sub:'Riel flotante de chuzos junto a la ventana de A2',t:()=>[(RIEL_G.x0+RIEL_G.x1)/2,RIEL_YB-.3,Z(217)+.145]}};
 function irExtra(ex){limpiar();actual='';$('tit').textContent=ex.n;$('sub').textContent=ex.sub;const [x,y,z]=ex.t();volar(x,y,z,5)}
 for(const k in EXTRAS){const o=document.createElement('option');o.value=EXTRAS[k].n;$('codes').append(o)}
-colgarRiel();destacar();
+colgarRiel();
 // modo ubicar: arrastrar un producto del piso hasta su lugar
 let POS={},ubicando=false,movido=null,compartido=true;
 const suelo=new THREE.Plane(new THREE.Vector3(0,1,0),0),punto=new THREE.Vector3();
@@ -525,7 +515,7 @@ for(let i=0;i<8;i++)OBS.push([712+i*49,843.25,44,36.08]);
 for(let i=0;i<5;i++)OBS.push([712,634.13+i*40.19,44,36.08],[1062,634.13+i*40.19,44,36.08]);
 for(const [x,y] of [[542,647.25],[609,777.65],[466,738.28],[475,814.55]])OBS.push([x-15,y-15,30,30]);
 for(const x of TECHO.postes)OBS.push([x-3,TECHO.yf-3,6,6]); // tubos del techo
-OBS.push([DEST.x-13,DEST.y-13,26,26],[138,255,52,70],[70,-214,311,6],[70,97,311,6],[67,-211,6,311]); // gata y carpa del patio
+OBS.push([138,255,52,70],[70,-214,311,6],[70,97,311,6],[67,-211,6,311]); // gata y carpa del patio
 const RP=9,OJO=1.6;
 const libre=(x,y)=>x>20&&x<2100&&y>-260&&y<1260&&!OBS.some(([ox,oy,w,h])=>x>ox-RP&&x<ox+w+RP&&y>oy-RP&&y<oy+h+RP);
 let andando=false,px=502,py=262,rumbo=Math.PI,mira=-.08,ultimo=0,arrastre=null;
