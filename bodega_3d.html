@@ -39,11 +39,30 @@ body.compacto.andando #info{max-width:calc(100% - 172px)}
 body.compacto.andando #info.abierto{bottom:118px;max-width:calc(100% - 16px);max-height:45vh}
 body.compacto #pad{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,46px);gap:5px}
 body.compacto #pad button{background:#fffa}
+/* panel de altura (eje Y) */
+#alt{position:fixed;right:8px;top:64px;width:min(270px,calc(100% - 16px));box-sizing:border-box;background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 4px 18px #0004;color:#14233a;font-size:13px;z-index:4}
+#alt[hidden]{display:none}
+#alt h4{margin:0 0 4px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+#alt h4 button{padding:2px 8px;font-size:13px}
+#altSel{font-weight:700;color:#f58220;word-break:break-word}
+#alt .fila{display:flex;gap:6px;align-items:center;margin-top:8px}
+#alt input{min-width:0;max-width:none;padding:6px}
+#alt input[type=range]{flex:1;padding:0}
+#alt input[type=number]{width:74px;flex:none}
+#alt button{padding:7px 9px;font-size:13px}
+#alt button:disabled,#alt input:disabled{opacity:.45}
+#alt #aG{background:#22c55e;border-color:#16a34a;color:#fff}
+#altEst{margin-top:8px;font-size:12px;color:#4a5568}
 </style></head><body>
 <button id="mb" aria-label="Menú" aria-expanded="false">☰</button>
 <div id="top"><input id="q" list="codes" placeholder="Buscar ubicación, ej. A4-E2-S1-ENT3"><datalist id="codes"></datalist>
-<button id="vr">🚶 Recorrer</button><button id="v3">Vista 3D</button><button id="v2">Desde arriba</button><button id="vm">Bajar muros</button><button id="vl">Ocultar letreros</button><button id="ub" hidden>✋ Ubicar productos</button><span id="zonas"></span><span id="solo"><button id="a2d">🗺️ Ver plano 2D</button><button id="asal">✕ Salir de pantalla grande</button></span></div>
+<button id="vr">🚶 Recorrer</button><button id="v3">Vista 3D</button><button id="v2">Desde arriba</button><button id="vm">Bajar muros</button><button id="vl">Ocultar letreros</button><button id="ba">↕ Altura (Y)</button><button id="ub" hidden>✋ Ubicar productos</button><span id="zonas"></span><span id="solo"><button id="a2d">🗺️ Ver plano 2D</button><button id="asal">✕ Salir de pantalla grande</button></span></div>
 <div id="pad" hidden><span></span><button data-k="w" aria-label="Avanzar">▲</button><span></span><button data-k="arrowleft" aria-label="Girar a la izquierda">↶</button><button data-k="s" aria-label="Retroceder">▼</button><button data-k="arrowright" aria-label="Girar a la derecha">↷</button></div>
+<div id="alt" hidden><h4><span>↕ Altura (eje Y)</span><button id="aX" aria-label="Cerrar">✕</button></h4>
+<div id="altSel">Toca un estante, el riel o un producto del piso en A1–A4</div>
+<div class="fila"><input id="aS" type="range" min="-100" max="300" step="1" value="0" disabled><input id="aN" type="number" min="-100" max="300" step="1" value="0" disabled><span>cm</span></div>
+<div class="fila"><button id="aM" disabled>▼ 5 cm</button><button id="aP" disabled>▲ 5 cm</button><button id="aG" disabled>💾 Guardar</button><button id="aR" disabled>↺ Restablecer</button></div>
+<div id="altEst">Los cambios se ven al instante. Pulsa Guardar para conservarlos; Restablecer vuelve a la altura original.</div></div>
 <div id="info"><b id="tit">Toca un estante</b><button id="mas" aria-expanded="false">Ver ▴</button><div id="sub">Arrastra para girar · rueda o pellizco para acercar · clic derecho o dos dedos para mover.</div><div id="niv"></div><div id="prod"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -59,7 +78,8 @@ S.add(new THREE.HemisphereLight(0xffffff,0x6f747e,.62));
 const sun=new THREE.DirectionalLight(0xffffff,.42);sun.position.set(-10,22,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-22,right:22,top:24,bottom:-24});sun.shadow.bias=-.0008;S.add(sun);
 const M={};const mat=c=>M[c]||(M[c]=new THREE.MeshLambertMaterial({color:c}));
-function mesh(g,c,x,y,z,p=S){const m=new THREE.Mesh(g,typeof c==='string'?mat(c):c);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+let CUR=S;const ELEV={},MOV={};
+function mesh(g,c,x,y,z,p=CUR){const m=new THREE.Mesh(g,typeof c==='string'?mat(c):c);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
 const box=(w,h,d,c,x,y,z,p)=>mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z,p);
 const cyl=(r,h,c,x,y,z,p,r2)=>mesh(new THREE.CylinderGeometry(r2??r,r,h,20),c,x,y,z,p);
 const ball=(r,c,x,y,z,p)=>mesh(new THREE.SphereGeometry(r,18,14),c,x,y,z,p);
@@ -69,7 +89,7 @@ const signs=[];
 function sign(t,x,y,z,s=1,bg='#14233a'){const c=document.createElement('canvas'),g=c.getContext('2d');g.font='700 48px system-ui,Arial';
  c.width=g.measureText(t).width+36;c.height=70;g.font='700 48px system-ui,Arial';g.fillStyle=bg;g.fillRect(0,0,c.width,70);g.fillStyle='#fff';g.textBaseline='middle';g.fillText(t,18,37);
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));
- sp.scale.set(c.width/70*.42*s,.42*s,1);sp.position.set(x,y,z);sp.renderOrder=5;S.add(sp);signs.push(sp)}
+ sp.scale.set(c.width/70*.42*s,.42*s,1);sp.position.set(x,y,z);sp.renderOrder=5;CUR.add(sp);signs.push(sp)}
 // pisos
 box(60,.2,40,'#b9c2cc',0,-.25,0);
 pl(70,220,1538,667.54,.15,'#eceeec',-.15);
@@ -103,12 +123,17 @@ for(const [v0,v1] of VENT){const g=grupoMuro(),z=Z(217),ancho=(v1-v0)*K,hoja=anc
   box(.025,.18,.03,'#5b6472',cx+(i===2?-1:1)*(hoja/2-.07),yc,cz+.03,g)}}
 // línea amarilla en el piso que encierra cada estante (separada 5 del estante, 3 de ancho)
 function marco(x,y,w,h){const m=5,a=3,x0=x-m-a,y0=y-m-a,W=w+2*(m+a),H=h+2*(m+a);
- for(const [lx,ly,lw,lh] of [[x0,y0,W,a],[x0,y0+H-a,W,a],[x0,y0,a,H],[x0+W-a,y0,a,H]])pl(lx,ly,lw,lh,.012,'#e0a800',.01)}
+ for(const [lx,ly,lw,lh] of [[x0,y0,W,a],[x0,y0+H-a,W,a],[x0,y0,a,H],[x0+W-a,y0,a,H]])pl(lx,ly,lw,lh,.012,'#e0a800',.01,S)}
 // estantes
 const picks=[],levels={},HN=.36;
 const esMadera=r=>r.name==='A1 HSE'&&!!r.lv[0].code&&r.lv[0].code.startsWith('A1-E4-S2');
-const hnDe=r=>{const n=r.lv.length;return (r.name==='A1 HSE'||r.name==='A4-E5-S1')?5*HN/(n-1):HN};
-for(const r of D.racks){let [x,y,w,h]=r.b;const n=r.lv.length;
+const hnDe=r=>{if(r.hn)return r.hn;const n=r.lv.length;return (r.name==='A1 HSE'||r.name==='A4-E5-S1')?5*HN/(n-1):HN};
+// Estante de la ventana de A2 (reemplaza la repisa de una sola tabla): mismo ancho (154) y fondo (20) de la repisa,
+// 4 entrepaños y el entrepaño de arriba exactamente a la altura (V0) donde estaba la repisa
+D.racks.push({name:'A2-VENTANA',kind:'metal',red:false,sinMarco:true,hn:(V0-.06)/3,b:[VENT[0][0],222.5,VENT[0][1]-VENT[0][0],20],lv:[1,2,3,4].map(n=>({n,code:'A2-VENTANA-ENT'+n,cust:false}))});
+{const rep_={};D.racks.forEach(r=>rep_[r.name]=(rep_[r.name]||0)+1);
+ D.racks.forEach((r,i)=>{r.key=rep_[r.name]>1?((r.lv.find(l=>l.code)||{}).code||r.name+'#'+i):r.name})}
+for(const r of D.racks){let [x,y,w,h]=r.b;const n=r.lv.length;r.grp=CUR=new THREE.Group();S.add(r.grp);
  if(r.kind==='esp'){if(!r.name.includes('CORREAS'))marco(x,y,w,h);r.geo={x,y,w,h,along:h>w};const tall=r.name.includes('TORNILL')?6*HN+.1:r.name.includes('MOSTRADOR')?1.41:r.name.includes('ESTANTE PL')?1.41:1.4;
   const a2c=r.name.includes('CORREAS');if(a2c){r.ganchos=[]}const col=r.red?'#c8161d':r.name.includes('CORREAS')?'#c9965f':'#4f95d9',correas=r.name.includes('CORREAS'),base=correas?1.35:0,alto=correas?1.1:tall;if(r.geo)r.geo.top=alto;if(correas)r.geo=null;const m=pl(x,y,w,h,alto,col,base);m.userData={r,i:0};if(!correas||a2c)picks.push(m);
   if(correas){ // tabla con chuzos hacia afuera y correas colgadas
@@ -124,7 +149,7 @@ for(const r of D.racks){let [x,y,w,h]=r.b;const n=r.lv.length;
  const along=r.lv.length&&(r.name==='A1 HSE'?h>w:!(w>h*1.3));
  let fw=w,fh=h;const depth=Math.min(r.name==='A1 HSE'?34:52,along?w:h);
  if(along){x+=(w-depth)/2;fw=depth}else{y+=(h-depth)/2;fh=depth}
- marco(x,y,fw,fh);r.geo={x,y,w:fw,h:fh,along};
+ if(!r.sinMarco)marco(x,y,fw,fh);r.geo={x,y,w:fw,h:fh,along};
  const wood=r.kind==='madera'||esMadera(r),post=wood?'#7a4f27':'#565c64',board=wood?'#c98a3d':'#b9986c',hn=hnDe(r),H=esMadera(r)?.06+(n-1)*hn+.045:.06+(n-1)*hn+.06;
  if(esMadera(r)){const W='#c98a3d',D2='#b87a32';// mueble de madera como la foto: 4 filas (ENT1 abierta, ENT2-ENT4 con 2 divisiones = 3 casillas), ENT5 es la tapa de arriba
   pl(x,y,fw,2,H,W);pl(x,y+fh-2,fw,2,H,W);pl(x+fw-1.5,y,1.5,fh,H,D2);
@@ -133,15 +158,34 @@ for(const r of D.racks){let [x,y,w,h]=r.b;const n=r.lv.length;
  r.lv.forEach((l,i)=>{const y0=.06+i*hn;pl(x,y,fw,fh,.045,l.cust?'#f28c3b':board,y0);
   if(!wood)for(const q of [0,1])along?pl(x+q*(fw-2),y,2,fh,.07,post,y0-.015):pl(x,y+q*(fh-2),fw,2,.07,post,y0-.015);
   const col=l.cust?'#f28c3b':wood?'#e0bd8c':'#d6dbe3';
-  const g=new THREE.Group();g.visible=false;S.add(g);const long=Math.max(fw,fh),k=Math.max(2,Math.round(long/45));
+  const g=new THREE.Group();g.visible=false;CUR.add(g);const long=Math.max(fw,fh),k=Math.max(2,Math.round(long/45));
   const m=new THREE.MeshLambertMaterial({color:col});
   for(let j=0;j<k;j++){const hh=hn*(.45+.3*((i*7+j*5)%4)/4),L=long/k;
    const b=along?pl(x+3,y+j*L+3,fw-6,L-6,hh,m,y0+.045,g):pl(x+j*L+3,y+3,L-6,fh-6,hh,m,y0+.045,g);b.userData={r,i};picks.push(b)}
   const e={g,m,col,r,i,y:y0+hn/2,x:X(x+fw/2),z:Z(y+fh/2)};
   if(l.code)(levels[l.code]=levels[l.code]||[]).push(e);else(levels['#'+r.b]=levels['#'+r.b]||[])[i]=e});
  if(r.name!=='A1 HSE')sign(r.name,X(x+fw/2),H+.3,Z(y+fh/2),.62)}
-// repisa flotante de A2: una sola tabla, del ancho de la ventana y a la altura de su borde de abajo
-{const [v0,v1]=VENT[0];pl(v0,222.5,v1-v0,20,.05,'#c9965f',V0)}
+CUR=S;
+// (la repisa flotante de una sola tabla de la ventana de A2 fue reemplazada por el estante 'A2-VENTANA' de arriba)
+// ---- 3) riel flotante de chuzos: junto a la ventana de A2, desde el estante de la pared izquierda hasta el marco de la ventana ----
+const RIEL={name:'A2-RIEL-CHUZOS',key:'A2-RIEL-CHUZOS',kind:'esp',re:/^A2RIELCHUZOS$/,lv:[{n:1}]},RIEL_ITEMS=['her_0006 con_2581','her_0004 con_2509'],RIEL_N=5,RIEL_YB=1.55;
+const RIEL_G={x0:X(123),x1:X(188),zp:Z(217)+.07};RIEL_G.zb=RIEL_G.zp+.075;
+{const g=new THREE.Group();S.add(g);RIEL.grp=g;CUR=g;
+ const {x0,x1,zp,zb}=RIEL_G,L=x1-x0,xc=(x0+x1)/2,AL='#cfd4db',PL='#e3e7ec',tag=m=>{m.userData={r:RIEL,i:0};picks.push(m);return m};
+ const barra=cyl(.011,L-.04,AL,xc,RIEL_YB,zb);barra.rotation.z=Math.PI/2;tag(barra);
+ for(const px of [x0+.03,x1-.03]){ // placas ovaladas pegadas a la pared + separadores hacia la barra (como en la foto)
+  tag(box(.06,.14,.018,PL,px,RIEL_YB,zp+.009));
+  for(const s of [-1,1])tag(cyl(.03,.018,PL,px,RIEL_YB+s*.07,zp+.009)).rotation.x=Math.PI/2;
+  const st=cyl(.014,zb-zp-.018,'#b9bfc8',px,RIEL_YB,zp+.018+(zb-zp-.018)/2);st.rotation.x=Math.PI/2}
+ const gancho=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0,0,0],[0,-.06,0],[0,-.11,.008],[0,-.14,.035],[0,-.125,.07],[0,-.09,.068]].map(a=>new THREE.Vector3(...a))),20,.0075,6,false);
+ for(let j=0;j<RIEL_N;j++)tag(mesh(gancho,AL,x0+L*(j+.5)/RIEL_N,RIEL_YB,zb));
+ CUR=S}
+// ---- 4) ítem con_0112: pedestal naranja con flecha y letrero, junto a la entrada de A2 ----
+const DESTR={name:'con_0112',key:'con_0112',kind:'esp',re:/^CON0112$/,lv:[{n:1}]},DEST={x:545,y:325};
+{const g=new THREE.Group();S.add(g);DESTR.grp=g;CUR=g;const px=X(DEST.x),pz=Z(DEST.y),tag=m=>{m.userData={r:DESTR,i:0};picks.push(m);return m};
+ tag(box(.5,.72,.5,'#2b3444',px,.36,pz));tag(box(.58,.05,.58,'#f58220',px,.745,pz));
+ const fl=mesh(new THREE.ConeGeometry(.13,.28,4),'#f58220',px,2.0,pz);fl.rotation.x=Math.PI;tag(fl);
+ sign('con_0112',px,2.4,pz,.85,'#f58220');CUR=S}
 // la misma tabla por fuera, en el corredor: espejo de la de adentro respecto al muro (y=217)
 {const [v0,v1]=VENT[0];pl(v0,2*217-222.5-20,v1-v0,20,.05,'#c9965f',V0)}
 // oficina
@@ -235,7 +279,7 @@ function marcar(list){const b=new THREE.Box3();for(const e of list)b.expandByObj
 let sel=[],actual='';const $=i=>document.getElementById(i);
 function pintar(list,on){for(const e of list){if(e.g){e.m.color.set(on?'#22c55e':e.col);e.m.emissive.set(on?'#0f5c2c':'#000')}else e.m.material=mat(on?'#22c55e':e.col)}}
 function volar(x,y,z,r=9){if(andando)return irA(x,y,z);const d=C.position.clone().sub(O.target).setLength(r);if(d.y<r*.7)d.y=r*.7;O.target.set(x,y,z);C.position.set(x,y,z).add(d);O.update()}
-function elegir(r,i,fly,deFuera){pintar(sel,false);const l=r.lv[i];const cod=l.code||r.name;actual=cod.replace(/[-_\s]/g,'');
+function elegir(r,i,fly,deFuera){altDe({r});pintar(sel,false);const l=r.lv[i];const cod=l.code||r.name;actual=cod.replace(/[-_\s]/g,'');
  if(!deFuera&&window.parent!==window)parent.postMessage({tipo:'ubi',codigo:cod},'*');
  piso(r.name==='A1 HSE'?'A1HSE':null);
  sel=r.kind==='esp'?levels[r.name]:l.code?levels[l.code]:[levels['#'+r.b][i]];pintar(sel,true);marcar(sel);
@@ -245,7 +289,7 @@ function elegir(r,i,fly,deFuera){pintar(sel,false);const l=r.lv[i];const cod=l.c
  if(r.kind!=='esp'&&l.code)[...r.lv].reverse().forEach(v=>{const b=document.createElement('button');b.textContent=v.code+(v.cust?' · custodia':'');
   if(v.n===l.n)b.className='on';b.onclick=()=>elegir(r,v.n-1,false);nv.append(b)});
  const hay=mostrar(r,i);
- if(fly){const e=sel[0];volar(e.x??e.m.position.x,e.y,e.z??e.m.position.z,hay?5:9)}}
+ if(fly){const e=sel[0];volar(e.x??e.m.position.x,e.y+((e.r&&e.r.dy)||0),e.z??e.m.position.z,hay?5:9)}}
 // ---- productos de cada ubicación (cajas con foto) ----
 const norma=t=>String(t||'').toUpperCase().replace(/ CUSTODIA$/,'').replace(/[-_\s]/g,'');
 let PROD=new Map(),selActual=null;
@@ -289,7 +333,7 @@ const muebles=[];let nPL=0;
 for(const r of D.racks){const pl_=r.name.includes('ESTANTE PL'),mo=r.name.includes('MOSTRADOR'),to=r.name.includes('TORNILL');if(!(pl_||mo||to))continue;
  const [x,y,w,h]=r.b,ancho=Math.max(w,h)*K,prof=Math.max(.24,Math.min(w,h)*K);
  const giro=mo?Math.PI/2:to?0:(nPL?0:Math.PI),rojo=pl_&&nPL++>0;
- const g=new THREE.Group();g.position.set(X(x+w/2),0,Z(y+h/2));g.rotation.y=giro;S.add(g);
+ const g=new THREE.Group();g.position.set(X(x+w/2),0,Z(y+h/2));g.rotation.y=giro;S.add(g);r.mg=g;
  for(const e of levels[r.name])if(e.r===r)e.m.visible=false;
  const filas=to?16:mo?5:10,alto=to?2.3:mo?1.35:1.11,base=pl_?.3:.06,paso=alto/filas,cols=to?6:Math.max(5,Math.round(ancho/(mo?.24:.27))),cw=(ancho-.08)/cols;
  const c=to?'#27398f':mo?'#5a6068':'#b9c0c9',B=(bw,bh,bd,col,bx,by,bz)=>box(bw,bh,bd,col,bx,by,bz,g);
@@ -319,21 +363,21 @@ function crearTodas(){quitarCajas();
   const along=G.along,largo=(along?G.h:G.w)*K-.1,fondo=Math.max(.1,(along?G.w:G.h)*K-.04),giro=along?Math.PI/2:0;
   r.lv.forEach((l,i)=>{const lista=de(r,i);if(!lista.length)return;
    const max=Math.max(2,Math.floor(largo/.2)),ver=lista.length>max?max-1:lista.length,total=ver+(lista.length>ver?1:0);
-   const paso=Math.min(.29,largo/total),s=paso-.02,y=.06+i*hnDe(r)+.045+s/2;
+   const paso=Math.min(.29,largo/total),s=Math.min(paso-.02,hnDe(r)-.05),y=.06+i*hnDe(r)+.045+s/2;
    for(let j=0;j<total;j++){const p=j<ver?lista[j]:null,f=cara(p||{c:'+'+(lista.length-ver)}),d=.05+paso*(j+.5);
     const pos=new THREE.Vector3(along?X(G.x+G.w/2):X(G.x)+d,y,along?Z(G.y)+d:Z(G.y+G.h/2));
-    const o=poner(CUBO,carton,s,s,fondo,pos,giro);o.userData={r,i,prod:p,esCaja:true};o.visible=false;picks.push(o);cajas.push(o);
-    cajas.push(parado(f,s,pos,S))}})}
+    const o=poner(CUBO,carton,s,s,fondo,pos,giro,r.grp);o.userData={r,i,prod:p,esCaja:true};o.visible=false;picks.push(o);cajas.push(o);
+    cajas.push(parado(f,s,pos,r.grp))}})}
  // correas colgadas de los chuzos, con su código arriba
  const tableros={};for(const r of D.racks)if(r.ganchos)(tableros[r.name]=tableros[r.name]||[]).push(...r.ganchos.map(g=>({...g,r})));
  for(const hs of Object.values(tableros)){const lista=de(hs[0].r,0),max=hs.length,ver=lista.length>max?max-1:lista.length;
   // se llena de izquierda a derecha, primero la fila de arriba
   for(let j=0;j<ver+(lista.length>ver?1:0);j++){const p=j<ver?lista[j]:null,G=hs[j],r=G.r,s=Math.min(.5,G.paso*.95),giro=G.dir*Math.PI/2;
-   const o=poner(FRENTE,cara(p||{c:'+'+(lista.length-ver)},true),s,s,1,new THREE.Vector3(G.x,G.y+.02-s/2,G.z),giro);
+   const o=poner(FRENTE,cara(p||{c:'+'+(lista.length-ver)},true),s,s,1,new THREE.Vector3(G.x,G.y+.02-s/2,G.z),giro,r.grp);
    o.userData={r,i:0,prod:p,esCaja:true};picks.push(o);cajas.push(o);
    if(!p)continue;const c=document.createElement('canvas');c.width=192;c.height=48;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,192,48);
    g.fillStyle='#14233a';g.font='700 28px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(p.c,96,25,184);
-   cajas.push(poner(FRENTE,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}),s*.8,s*.2,1,new THREE.Vector3(G.x-G.dir*.09,G.y+.09,G.z),giro))}}
+   cajas.push(poner(FRENTE,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}),s*.8,s*.2,1,new THREE.Vector3(G.x-G.dir*.09,G.y+.09,G.z),giro,r.grp))}}
  // patio y dique de lubricantes: productos parados en el piso y sobre las canecas
  for(const [r,puestos,s] of SUELOS){const lista=de(r,0),max=puestos.length,ver=lista.length>max?max-1:lista.length;
   for(let j=0;j<ver+(lista.length>ver?1:0);j++){const p=j<ver?lista[j]:null,[x,y,z]=puestos[j];
@@ -346,9 +390,68 @@ function crearTodas(){quitarCajas();
   lista.forEach((p,j)=>{const clave=k+'|'+p.c,[x,y]=POS[clave]||huecos[j%huecos.length]||[zx+zw/2,zy+zh/2];
    const base=box(.34,.04,.34,'#c9a574',X(x),.03,Z(y)),o=parado(cara(p),.46,new THREE.Vector3(X(x),.28,Z(y)),S);
    o.userData={r,i:0,prod:p,esCaja:true,clave,base};base.userData={...o.userData,figura:o,clave:undefined};
-   picks.push(o,base);cajas.push(o,base)})}
+   picks.push(o,base);cajas.push(o,base);regProd(clave,base,o)})}
  $('ub').hidden=!hayPiso;
- seguir()}
+ colgarRiel();destacar();seguir()}
+// ================= ALTURA (eje Y) de lo que está en A1, A2, A3 y A4 =================
+const GUARD={};let altKey=null;
+try{Object.assign(GUARD,JSON.parse(localStorage.getItem('bodega3d_alturas')||'{}'))}catch(e){}
+Object.assign(ELEV,GUARD);
+const zonaDe=(x,y)=>Object.keys(ZONAS).find(k=>{const [zx,zy,zw,zh]=ZONAS[k].b;return x>=zx&&x<=zx+zw&&y>=zy&&y<=zy+zh});
+const movGrupo=r=>({label:r.key,apply(cm){const dy=cm/100;r.dy=dy;for(const g of [r.grp,r.mg])if(g){g.position.y=dy;g.updateMatrixWorld(true)}if(marca.visible&&sel.length)marcar(sel)}});
+for(const r of D.racks){const [x,y,w,h]=r.b;if(zonaDe(x+w/2,y+h/2))MOV['r:'+r.key]=movGrupo(r)}
+MOV['r:'+RIEL.key]=movGrupo(RIEL);MOV['r:'+DESTR.key]=movGrupo(DESTR);
+// productos sin estante (en el piso): cada uno con su altura
+function regProd(clave,base,o){const k='p:'+clave;MOV[k]={label:clave,apply(cm){const dy=cm/100;base.position.y=.03+dy;o.position.y=.28+dy}};MOV[k].apply(ELEV[k]||0)}
+for(const k in MOV)MOV[k].apply(ELEV[k]||0);
+const fmt=v=>(v>0?'+':'')+v+' cm';
+function altPintar(){const k=altKey,on=!!k,v=on?(ELEV[k]||0):0;
+ for(const id of ['aS','aN','aM','aP','aG','aR'])$(id).disabled=!on;
+ $('aS').value=$('aN').value=v;
+ if(!on)return;const g=GUARD[k]||0;
+ $('altEst').textContent=v!==g?'Sin guardar ('+fmt(v)+'). Pulsa Guardar para conservarla.':(k in GUARD?'Guardada: '+fmt(g)+'.':'Altura original (0 cm).')}
+function altPonerCm(v){if(!altKey)return;v=Math.max(-100,Math.min(300,Math.round(+v||0)));ELEV[altKey]=v;MOV[altKey].apply(v);altPintar()}
+function selAlt(k){if(altKey&&altKey!==k&&MOV[altKey]){const g=GUARD[altKey]||0;ELEV[altKey]=g;MOV[altKey].apply(g)} // lo no guardado se descarta al cambiar de elemento
+ altKey=k;$('altSel').textContent=k.replace(/^[rp]:/,'');altPintar()}
+function altDe(u){if(!u)return;const cl=u.clave||(u.figura&&u.figura.userData.clave);
+ const k=cl&&MOV['p:'+cl]?'p:'+cl:(u.r&&u.r.key&&MOV['r:'+u.r.key]?'r:'+u.r.key:null);
+ if(k)return selAlt(k);
+ if(u.r&&altKey){const g=GUARD[altKey]||0;ELEV[altKey]=g;MOV[altKey].apply(g);altKey=null;altPintar();$('altSel').textContent='Este elemento no está en A1, A2, A3 ni A4'}}
+function altGuardar(){try{localStorage.setItem('bodega3d_alturas',JSON.stringify(GUARD));return true}catch(e){return false}}
+$('ba').onclick=()=>{$('alt').hidden=!$('alt').hidden};$('aX').onclick=()=>{$('alt').hidden=true};
+$('aS').oninput=e=>altPonerCm(e.target.value);$('aN').onchange=e=>altPonerCm(e.target.value);
+$('aM').onclick=()=>altPonerCm((ELEV[altKey]||0)-5);$('aP').onclick=()=>altPonerCm((ELEV[altKey]||0)+5);
+$('aG').onclick=()=>{if(!altKey)return;const v=ELEV[altKey]||0;if(v)GUARD[altKey]=v;else delete GUARD[altKey];const ok=altGuardar();
+ if(window.parent!==window)parent.postMessage({tipo:'altura',clave:altKey,cm:v},'*');altPintar();
+ $('altEst').textContent=ok?'Guardada: '+fmt(v)+(v?'':' (original)')+'.':'Guardada en esta sesión, pero este navegador no permite conservarla al recargar.'};
+$('aR').onclick=()=>{if(!altKey)return;delete GUARD[altKey];ELEV[altKey]=0;MOV[altKey].apply(0);altGuardar();
+ if(window.parent!==window)parent.postMessage({tipo:'altura',clave:altKey,cm:0},'*');altPintar();$('altEst').textContent='Restablecida a la altura original (0 cm).'};
+addEventListener('message',e=>{if(e.source!==parent||e.data?.tipo!=='alturas')return;const m=e.data.mapa||{};
+ for(const k in GUARD)delete GUARD[k];Object.assign(GUARD,m);for(const k in MOV){ELEV[k]=GUARD[k]||0;MOV[k].apply(ELEV[k])}altPintar()});
+// ---- riel de chuzos: cuelga los ítems her_0006 con_2581 y her_0004 con_2509 (con su foto cuando la app los envía; si no, con su etiqueta) ----
+const normX=t=>String(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+let rielItems=[],destCard=null;
+function colgarRiel(){for(const o of rielItems){if(o.parent)o.parent.remove(o);const i=picks.indexOf(o);if(i>=0)picks.splice(i,1)}rielItems=[];
+ const lista=[...de(RIEL,0)],todos=[...PROD.values()].flat();
+ for(const it of RIEL_ITEMS){const k=normX(it),kc=normX(it.split(/\s+/)[1]||it),
+   esIt=p=>{const h=normX(p.c+' '+(p.d||''));return h.includes(k)||h.includes(kc)},p=todos.find(esIt);
+  if(p){if(!lista.includes(p))lista.push(p)}else if(!lista.some(esIt))lista.push({c:it,d:'Ítem para colgar en el riel de chuzos',f:'',q:'',un:''})}
+ const {x0,x1,zb}=RIEL_G,L=x1-x0,ver=lista.length>RIEL_N?RIEL_N-1:lista.length,paso=L/RIEL_N,s=Math.min(.3,paso*.95);
+ for(let j=0;j<ver+(lista.length>ver?1:0);j++){const p=j<ver?lista[j]:null,hx=x0+paso*(j+.5),gy=RIEL_YB-.13,zc=zb+.078;
+  const o=poner(FRENTE,cara(p||{c:'+'+(lista.length-ver)},true),s,s,1,new THREE.Vector3(hx,gy+.02-s/2,zc),0,RIEL.grp);
+  o.userData={r:RIEL,i:0,prod:p,esCaja:true};picks.push(o);rielItems.push(o);if(!p)continue;
+  const c=document.createElement('canvas');c.width=192;c.height=48;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,192,48);
+  g.fillStyle='#14233a';g.font='700 28px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(p.c,96,25,184);
+  rielItems.push(poner(FRENTE,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}),s*1.05,s*.26,1,new THREE.Vector3(hx,gy+.02-s-.05,zc+.003),0,RIEL.grp))}}
+// ---- ítem con_0112: siempre visible sobre su pedestal ----
+function destacar(){if(destCard){if(destCard.parent)destCard.parent.remove(destCard);const i=picks.indexOf(destCard);if(i>=0)picks.splice(i,1)}
+ const p=[...PROD.values()].flat().find(p=>normX(p.c+' '+(p.d||'')).includes('CON0112'))||{c:'con_0112',d:'Ítem ubicado en un lugar visible: A2, junto a la entrada',f:'',q:'',un:''};
+ const o=parado(cara(p),.62,new THREE.Vector3(X(DEST.x),1.1,Z(DEST.y)),DESTR.grp);o.userData={r:DESTR,i:0,prod:p,esCaja:true};picks.push(o);destCard=o}
+const EXTRAS={A2RIELCHUZOS:{n:'A2-RIEL-CHUZOS',sub:'Riel flotante de chuzos junto a la ventana de A2',t:()=>[(RIEL_G.x0+RIEL_G.x1)/2,RIEL_YB-.3,RIEL_G.zb]},
+ CON0112:{n:'con_0112',sub:'Pedestal naranja, junto a la entrada de A2',t:()=>[X(DEST.x),1.1,Z(DEST.y)]}};
+function irExtra(ex){limpiar();actual='';$('tit').textContent=ex.n;$('sub').textContent=ex.sub;const [x,y,z]=ex.t();volar(x,y,z,5)}
+for(const k in EXTRAS){const o=document.createElement('option');o.value=EXTRAS[k].n;$('codes').append(o)}
+colgarRiel();destacar();
 // modo ubicar: arrastrar un producto del piso hasta su lugar
 let POS={},ubicando=false,movido=null,compartido=true;
 const suelo=new THREE.Plane(new THREE.Vector3(0,1,0),0),punto=new THREE.Vector3();
@@ -384,13 +487,14 @@ for(const k in ZONAS){const o=document.createElement('option');o.value=ZONAS[k].
  const b=document.createElement('button');b.textContent=ZONAS[k].n;b.dataset.z=k;b.onclick=()=>elegirZona(k,true);$('zonas').append(b)}
 $('q').onchange=()=>{const q=$('q').value.trim().toUpperCase().replace(/ CUSTODIA$/,'');
  const zk0=q.replace(/[-_\s]/g,''),zk=zk0==='A1'?'A1HSE':zk0;if(ZONAS[zk])return elegirZona(zk,true);
+ if(EXTRAS[zk0])return irExtra(EXTRAS[zk0]);
  for(const r of D.racks){const i=r.lv.findIndex(l=>l.code===q);if(i>=0)return elegir(r,i,true)}
  limpiar();$('tit').textContent='No encontrado';$('sub').textContent=q};
 const ray=new THREE.Raycaster(),p=new THREE.Vector2();let dn;
 R.domElement.addEventListener('pointerdown',e=>dn=[e.clientX,e.clientY]);
 R.domElement.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6)return;
  p.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(p,C);const hs=ray.intersectObjects(picks);let h=hs.find(x=>x.object.userData.esCaja&&x.distance<hs[0].distance+.4)||hs[0];if(andando&&h){const m=ray.intersectObjects(muros,true)[0];if(h.distance>8||(m&&m.distance<h.distance))h=null}
- if(h){const u=h.object.userData;
+ if(h){const u=h.object.userData;altDe(u);
   if(u.r.re){limpiar();actual='';$('tit').textContent=u.r.name;$('sub').textContent='';listar(de(u.r,0));if(u.prod){detalle(u.prod);ficha(true)}return}elegir(u.r,u.i);if(u.prod){detalle(u.prod);ficha(true)}return}
  if(andando)return;
  const z=ray.intersectObjects(Object.values(ZONAS).map(z=>z.t))[0];if(z)elegirZona(z.object.userData.zona,false)});
@@ -404,6 +508,7 @@ if(dentro){$('q').hidden=true;
  addEventListener('message',e=>{if(e.source!==parent||e.data?.tipo!=='ir')return;const n=t=>String(t).toUpperCase().replace(/ CUSTODIA$/,'').replace(/[-_\s]/g,''),q=n(e.data.codigo);
   if(q===actual)return;
   if(ZONAS[q]||q==='A1'){elegirZona(q==='A1'?'A1HSE':q,true,true);return}
+  if(EXTRAS[q]){irExtra(EXTRAS[q]);return}
   for(const r of D.racks){const i=r.lv.findIndex(l=>l.code?n(l.code)===q:(r.kind==='esp'&&n(r.name)===q));if(i>=0){elegir(r,i,true,true);return}}
   limpiar();actual='';$('tit').textContent=e.data.codigo;$('sub').textContent=''});
  parent.postMessage({tipo:'listo'},'*')}
@@ -420,7 +525,7 @@ for(let i=0;i<8;i++)OBS.push([712+i*49,843.25,44,36.08]);
 for(let i=0;i<5;i++)OBS.push([712,634.13+i*40.19,44,36.08],[1062,634.13+i*40.19,44,36.08]);
 for(const [x,y] of [[542,647.25],[609,777.65],[466,738.28],[475,814.55]])OBS.push([x-15,y-15,30,30]);
 for(const x of TECHO.postes)OBS.push([x-3,TECHO.yf-3,6,6]); // tubos del techo
-OBS.push([138,255,52,70],[70,-214,311,6],[70,97,311,6],[67,-211,6,311]); // gata y carpa del patio
+OBS.push([DEST.x-13,DEST.y-13,26,26],[138,255,52,70],[70,-214,311,6],[70,97,311,6],[67,-211,6,311]); // gata y carpa del patio
 const RP=9,OJO=1.6;
 const libre=(x,y)=>x>20&&x<2100&&y>-260&&y<1260&&!OBS.some(([ox,oy,w,h])=>x>ox-RP&&x<ox+w+RP&&y>oy-RP&&y<oy+h+RP);
 let andando=false,px=502,py=262,rumbo=Math.PI,mira=-.08,ultimo=0,arrastre=null;
