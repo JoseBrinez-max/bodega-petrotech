@@ -1,0 +1,69 @@
+// Cambia VERSION cada vez que publiques cambios
+const VERSION = "bodega-v1";
+const FOTOS = "bodega-fotos";
+const STORAGE = "https://pilozfeyqplsymydcxzx.supabase.co/storage/v1/object/public/PRODUCTOS/";
+const PLANO = STORAGE + "plano_bodega.svg.svg";
+const BASE = ["./", "index.html", "manifest.json", "supabase.js", "logo.png", "icon-192.png", "icon-512.png"];
+const EXTRAS = ["bodega_3d.html", PLANO,
+  "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",
+  "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+  "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"];
+
+self.addEventListener("install", e => e.waitUntil((async () => {
+  const c = await caches.open(VERSION);
+  await c.addAll(BASE.map(u => new Request(u, { cache: "reload" })));
+  await Promise.allSettled(EXTRAS.map(u => c.add(u)));
+  await self.skipWaiting();
+})()));
+
+self.addEventListener("activate", e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k.startsWith("bodega-") && k !== VERSION && k !== FOTOS) await caches.delete(k);
+  await self.clients.claim();
+})()));
+
+// Plano: primero la nube (máx. 6 s), si no la copia
+async function plano(req){
+  const c = await caches.open(VERSION);
+  try {
+    const ctl = new AbortController(), id = setTimeout(() => ctl.abort(), 6000);
+    const r = await fetch(req.url, { signal: ctl.signal, cache: "no-store" });
+    clearTimeout(id);
+    if (!r.ok) throw new Error(r.status);
+    await c.put(PLANO, r.clone());
+    return r;
+  } catch (err) {
+    return (await c.match(PLANO)) || Response.error();
+  }
+}
+
+// Fotos: se guardan al verlas
+async function foto(req){
+  const c = await caches.open(FOTOS);
+  const guardada = await c.match(req.url);
+  if (guardada) return guardada;
+  const r = await fetch(req.url, { mode: "cors" });
+  if (r.ok) {
+    await c.put(req.url, r.clone());
+    const k = await c.keys();
+    if (k.length > 500) await c.delete(k[0]);
+  }
+  return r;
+}
+
+self.addEventListener("fetch", e => {
+  const req = e.request, url = req.url;
+  if (req.method !== "GET") return;
+  if (url.split("?")[0] === PLANO) return e.respondWith(plano(req));
+  if (url.startsWith(STORAGE)) return e.respondWith(foto(req));
+  const propio = new URL(url).origin === location.origin;
+  if (!propio && !EXTRAS.includes(url)) return; // datos y sesión de Supabase van directo
+
+  // Interfaz: responde con la copia y la actualiza por detrás
+  const copia = caches.open(VERSION).then(c => c.match(req, { ignoreSearch: propio }));
+  const red = fetch(req).then(async r => {
+    if (r.ok) await (await caches.open(VERSION)).put(url.split("?")[0], r.clone());
+    return r;
+  });
+  e.respondWith(copia.then(g => g || red));
+  e.waitUntil(red.catch(() => {}));
+});

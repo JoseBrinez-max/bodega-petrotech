@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BODEGA PETROTECH</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#313C8E">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="logo.png">
 <style>
 :root{--bg:#f4f5f7;--card:#ffffff;--tx:#0c0c13;--mut:color-mix(in srgb,#0c0c13 68%,#ffffff);--br:color-mix(in srgb,#313c8e 20%,#ffffff);--ac:#f18d1a;--ac-h:#f8a913;--az:#313c8e;--tit:#313c8e;--hd:#313c8e;--ok:#313c8e;--bad:#0c0c13;--hh:90px;--nh:62px}
@@ -221,6 +224,12 @@ button:disabled{opacity:.5;cursor:wait}
  input,select{font-size:16px;min-height:44px}
  .btn-step{width:44px;height:44px}
 }
+#red{margin-left:auto;background:#fff;color:#313c8e;border-radius:99px;padding:6px 12px;font-size:12px;flex:none;max-width:46vw}
+#red.pend{background:#f8a913;color:#0c0c13}
+#red.off{background:#f18d1a;color:#0c0c13}
+header #red+button.sec{margin-left:0}
+#aviso{position:fixed;left:12px;right:12px;bottom:16px;max-width:460px;margin:auto;background:#313c8e;color:#fff;border:2px solid #f18d1a;border-radius:10px;padding:12px;text-align:center;z-index:60}
+.mov{display:grid;gap:10px;max-width:460px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
@@ -239,12 +248,14 @@ button:disabled{opacity:.5;cursor:wait}
   <header>
     <img src="logo.png" alt="Petrotech" onerror="this.style.display='none'">
     <h1>BODEGA PETROTECH <small id="quien"></small></h1>
+    <button type="button" id="red" aria-live="polite">En línea</button>
     <button class="sec" id="bOut">Salir</button>
   </header>
   <nav>
     <button class="on" data-t="sCat">📦 Catálogo</button>
     <button data-t="sPlano">🗺️ Plano</button>
     <button data-t="sCont" id="tCont" hidden>📋 Conteo</button>
+    <button data-t="sMov">🔁 Entradas/Salidas</button>
     <button data-t="sDif" id="tDif" hidden>📊 Diferencias</button>
   </nav>
   <main>
@@ -327,6 +338,17 @@ button:disabled{opacity:.5;cursor:wait}
       </div>
     </div>
 
+    <div id="sMov" class="mov" hidden>
+      <select id="mTipo" aria-label="Tipo"><option value="entrada">Entrada</option><option value="salida">Salida</option></select>
+      <input id="mCod" list="codigos" placeholder="Código del producto">
+      <div class="meta" id="mInfo" style="margin:0"></div>
+      <input id="mCan" type="number" inputmode="decimal" min="0" step="any" placeholder="Cantidad">
+      <input id="mUbi" placeholder="Ubicación">
+      <input id="mNota" placeholder="Nota o responsable (opcional)">
+      <button id="bMov">Registrar movimiento</button>
+      <div class="msg" id="mMsg"></div>
+    </div>
+
     <div id="sDif" hidden><div class="row2"><label><input type="checkbox" id="soloDif" checked style="width:auto"> Solo con diferencia</label><button id="bXlsx" onclick="descargarExcelDiferencias()" style="background:#313c8e;color:#ffffff;border:none;border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:bold">Descargar Excel</button></div>
 <div class="meta" id="dEstado"></div>
       <div class="wrap"><table>
@@ -337,6 +359,7 @@ button:disabled{opacity:.5;cursor:wait}
   </main>
 </section>
 
+<div id="aviso" role="status" hidden></div>
 <div id="visor" hidden role="dialog" aria-modal="true" aria-label="Foto del producto">
   <button type="button" aria-label="Cerrar">✕</button>
   <img alt="">
@@ -424,29 +447,148 @@ async function entrar(){
   abrir();
 }
 
+let usuario = "";
 async function abrir(){
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) return vista(false);
+  let correo = localStorage.getItem("bodega_usuario");
+  if (navigator.onLine || !correo) {
+    const { data: { session }, error } = await sb.auth.getSession();
+    if (session) correo = session.user.email;
+    else if (!(correo && error?.name === "AuthRetryableFetchError")) return vista(false);
+  }
+  usuario = correo;
+  localStorage.setItem("bodega_usuario", correo);
   vista(true);
-  $("quien").textContent = "· " + session.user.email;
+  $("quien").textContent = "· " + correo;
   $("tCont").hidden = false;
   $("tDif").hidden = false;
+  await pintarRed();
   await cargar();
   await cargarPlanoInicial();
+  sincronizar();
+}
+
+// ---- Almacenamiento en el equipo (IndexedDB) ----
+const bd = new Promise((ok, mal) => {
+  const r = indexedDB.open("bodega", 1);
+  r.onupgradeneeded = () => { r.result.createObjectStore("copia"); r.result.createObjectStore("cola", { keyPath: "id" }); };
+  r.onsuccess = () => ok(r.result);
+  r.onerror = () => mal(r.error);
+});
+async function idb(almacen, modo, accion){
+  const db = await bd;
+  return new Promise((ok, mal) => {
+    const tx = db.transaction(almacen, modo), r = accion(tx.objectStore(almacen));
+    tx.oncomplete = () => ok(r.result);
+    tx.onerror = tx.onabort = () => mal(tx.error);
+  });
+}
+const limite = () => { const c = new AbortController(); setTimeout(() => c.abort(), 15000); return c.signal; };
+
+// Intenta la nube; si no responde, usa la última copia guardada
+async function conCopia(clave, pedir){
+  let fallo = "Sin conexión";
+  if (navigator.onLine) {
+    try {
+      const filas = await pedir();
+      idb("copia", "readwrite", s => s.put({ filas, cuando: new Date().toISOString() }, clave)).catch(() => {});
+      return { filas };
+    } catch (e) { fallo = e.message; }
+  }
+  const c = await idb("copia", "readonly", s => s.get(clave)).catch(() => null);
+  if (!c) throw new Error(fallo + ". Aún no hay una copia guardada en este equipo.");
+  return c;
+}
+
+// ---- Cola pendiente de envío ----
+const misPendientes = async () => (await idb("cola", "readonly", s => s.getAll())).filter(p => p.usuario === usuario).sort((a, b) => a.ts - b.ts);
+
+function avisar(texto){
+  $("aviso").textContent = texto; $("aviso").hidden = false;
+  clearTimeout(avisar.id); avisar.id = setTimeout(() => $("aviso").hidden = true, 6000);
+}
+async function pintarRed(){
+  const p = await misPendientes().catch(() => []), n = p.length, mal = p.filter(x => x.error).length;
+  const b = $("red");
+  b.className = !navigator.onLine ? "off" : n ? "pend" : "";
+  b.textContent = !navigator.onLine ? `Sin conexión - ${n} pendientes por subir`
+    : mal ? `${mal} con error (tocar)` : n ? `${n} pendientes por subir` : "En línea";
+}
+
+async function encolar(tabla, filas){
+  const id = crypto.randomUUID();
+  await idb("cola", "readwrite", s => s.put({ id, tabla, filas, usuario, ts: Date.now() }));
+  await pintarRed();
+  await sincronizar();
+  const queda = await idb("cola", "readonly", s => s.get(id));
+  return !queda;
+}
+
+async function enviar(p){
+  const filas = p.filas.map((f, i) => ({ ...f, cliente_id: `${p.id}:${i}` }));
+  let r = await sb.from(p.tabla).insert(filas).abortSignal(limite());
+  // si aún no se ejecutó el SQL en conteos, se envía sin el identificador
+  if (r.error && p.tabla === "conteos" && /cliente_id/.test(r.error.message)) r = await sb.from(p.tabla).insert(p.filas).abortSignal(limite());
+  if (r.error?.code === "23505" && /cliente_id/.test(r.error.message)) return { error: null }; // ya había llegado
+  return r;
+}
+
+let enCurso = null;
+function sincronizar(){
+  if (enCurso) return enCurso.then(sincronizar);
+  const tarea = async () => {
+    if (!navigator.onLine || !usuario) return;
+    const { data: { session } } = await sb.auth.getSession();
+    if (session?.user.email !== usuario) return;
+    let subidos = 0;
+    for (const p of await misPendientes()) {
+      const { error, status } = await enviar(p);
+      if (!error) { await idb("cola", "readwrite", s => s.delete(p.id)); subidos += p.filas.length; continue; }
+      if (!status || status >= 500 || [401, 408, 429].includes(status)) break; // falla pasajera: se conserva el orden
+      p.error = error.message;
+      await idb("cola", "readwrite", s => s.put(p));
+    }
+    if (subidos) avisar(`✓ ${subidos} registro(s) sincronizado(s)`);
+  };
+  const correr = navigator.locks ? navigator.locks.request("bodega-sync", tarea) : tarea();
+  enCurso = correr.catch(e => console.warn(e)).then(() => { enCurso = null; return pintarRed(); });
+  return enCurso;
+}
+
+async function registrarMov(){
+  const codigo = $("mCod").value.trim(), cantidad = Number($("mCan").value);
+  const ref = datos.find(r => String(r.codigo) === codigo);
+  if (!ref || !(cantidad > 0)) { $("mMsg").textContent = "Elige un código del inventario y una cantidad mayor que 0."; return; }
+  $("bMov").disabled = true;
+  try {
+    const ok = await encolar("movimientos", [{ tipo: $("mTipo").value, codigo, descripcion: ref.descripcion, unidad: ref.unidad, cantidad, ubicacion: $("mUbi").value.trim(), nota: $("mNota").value.trim(), registrado_en: new Date().toISOString() }]);
+    $("mMsg").textContent = ok ? "Movimiento enviado." : "Guardado en la cola pendiente de envío.";
+    $("mCod").value = $("mCan").value = $("mNota").value = $("mUbi").value = $("mInfo").textContent = "";
+  } catch (e) { $("mMsg").textContent = "No se pudo guardar: " + e.message; }
+  $("bMov").disabled = false;
 }
 
 async function cargar(){
-  $("estado").textContent = "Cargando inventario…"; datos = [];
-  for (let d = 0; ; d += 1000) {
-    const { data, error } = await sb.from("inventario").select("*").order("codigo").range(d, d + 999);
-    if (error) { $("estado").textContent = "Error: " + error.message; return; }
-    datos = datos.concat(data);
-    if (data.length < 1000) break;
-  }
+  $("estado").textContent = "Cargando inventario…";
+  let copia;
+  try {
+    copia = await conCopia("inventario", async () => {
+      let todo = [];
+      for (let d = 0; ; d += 1000) {
+        const { data, error } = await sb.from("inventario").select("*").order("codigo").range(d, d + 999).abortSignal(limite());
+        if (error) throw error;
+        todo = todo.concat(data);
+        if (data.length < 1000) return todo;
+      }
+    });
+  } catch (e) { $("estado").textContent = "Error: " + e.message; return; }
+  datos = copia.filas;
+  if (copia.cuando) avisar("Mostrando la copia del inventario del " + fecha(copia.cuando));
   const ubis = [...new Set(datos.map(r => r.ubicacion).filter(Boolean))].sort((a,b) => String(a).localeCompare(String(b), "es", { numeric: true }));
   for (const id of ["fUbi", "cUbi", "pUbiSel"]) {
     const s = $(id), p = s.options[0].outerHTML;
+    const elegido = s.value;
     s.innerHTML = p + ubis.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join("");
+    s.value = elegido;
   }
   enviarProductos();
 
@@ -486,7 +628,7 @@ function pintar(){
 
 function activarPestana(idPestana){
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x.dataset.t === idPestana));
-  for (const s of ["sCat", "sPlano", "sCont", "sDif"]) $(s).hidden = s !== idPestana;
+  for (const s of ["sCat", "sPlano", "sCont", "sMov", "sDif"]) $(s).hidden = s !== idPestana;
   if (idPestana !== "sPlano") pantallaGrande(false);
   if (idPestana === "sDif") cargarDif();
 }
@@ -984,20 +1126,27 @@ async function guardar(){
   const filas = filasC.filter(r => r.cnt !== undefined).map(r => ({ ubicacion: u, codigo: r.codigo, descripcion: r.descripcion, unidad: r.unidad, cantidad_sistema: r.sis, cantidad_contada: r.cnt }));
   if (!filas.length) { $("cMsg").textContent = "No has escrito ninguna cantidad."; return; }
   $("bGuardar").disabled = true;
-  const { error } = await sb.from("conteos").insert(filas);
+  const cuando = new Date().toISOString();
+  let enviado;
+  try { enviado = await encolar("conteos", filas.map(f => ({ ...f, contado_en: cuando }))); }
+  catch (e) { $("cMsg").textContent = "No se pudo guardar: " + e.message; $("bGuardar").disabled = false; return; }
   $("bGuardar").disabled = false;
-  if (error) { $("cMsg").textContent = "Error al guardar: " + error.message; return; }
   const d = filas.filter(r => r.cantidad_contada !== r.cantidad_sistema).length;
-  $("cMsg").textContent = "Conteo guardado: " + filas.length + " renglones, " + d + " con diferencia.";
+  avisar((enviado ? "Conteo enviado: " : "Conteo en cola pendiente: ") + filas.length + " renglones, " + d + " con diferencia.");
   try { localStorage.removeItem("conteo_" + u); } catch(_) {}
   filasC = []; $("cPanel").hidden = true; $("cUbi").value = "";
 }
 
 async function cargarDif(){
   $("dEstado").textContent = "Cargando…";
-  const { data, error } = await sb.from("conteos").select("*").order("contado_en", { ascending: false }).limit(1000);
-  if (error) { $("dEstado").textContent = "Error: " + error.message; return; }
-  conteos = data; pintarDif();
+  try {
+    conteos = (await conCopia("conteos", async () => {
+      const { data, error } = await sb.from("conteos").select("*").order("contado_en", { ascending: false }).limit(1000).abortSignal(limite());
+      if (error) throw error;
+      return data;
+    })).filas;
+  } catch (e) { $("dEstado").textContent = "Error: " + e.message; return; }
+  pintarDif();
 }
 function difFiltrada(){ return conteos.filter(r => !$("soloDif").checked || Number(r.diferencia) !== 0); }
 
@@ -1012,7 +1161,14 @@ function pintarDif(){
 }
 $("bIn").onclick = entrar;
 $("pass").onkeydown = e => { if (e.key === "Enter") entrar(); };
-$("bOut").onclick = async () => { await sb.auth.signOut(); datos = new Array(); vista(false); };
+$("bOut").onclick = async () => {
+  if (!navigator.onLine) return avisar("Para cerrar sesión necesitas conexión.");
+  const { error } = await sb.auth.signOut();
+  if (error) return avisar("No se pudo cerrar sesión: " + error.message);
+  localStorage.removeItem("bodega_usuario");
+  await idb("copia", "readwrite", s => s.clear()).catch(() => {});
+  usuario = ""; datos = []; vista(false);
+};
 const espera = (fn, ms = 180) => { let id; return () => { clearTimeout(id); id = setTimeout(fn, ms); }; };
 $("q").oninput = espera(() => { tope = 50; pintar(); });
 document.addEventListener("keydown", e => {
@@ -1104,7 +1260,24 @@ $("pListaItems").onclick = e => {
 $("visor").onclick = cerrarFoto;
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("visor").hidden) cerrarFoto(); });
 $("soloDif").onchange = pintarDif;
-sb.auth.getSession().then(({ data }) => data.session ? abrir() : vista(false));
+$("bMov").onclick = registrarMov;
+$("mCod").onchange = () => {
+  const r = datos.find(x => String(x.codigo) === $("mCod").value.trim());
+  $("mInfo").textContent = r ? `${r.descripcion} · ${r.cantidad} ${r.unidad}` : "Código no encontrado";
+  $("mUbi").value = r?.ubicacion || "";
+};
+$("red").onclick = async () => {
+  await sincronizar();
+  const mal = (await misPendientes()).find(p => p.error);
+  if (mal) avisar("Supabase rechazó un registro: " + mal.error);
+};
+window.addEventListener("online", async () => { await pintarRed(); await sincronizar(); if (usuario) cargar(); });
+window.addEventListener("offline", pintarRed);
+// reintento por señal débil (no siempre se dispara "online")
+setInterval(() => { if (usuario) sincronizar(); }, 60000);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+navigator.storage?.persist?.();
+abrir();
 
 if ($("chkTodosDif")) {
   $("chkTodosDif").onchange = e => {
