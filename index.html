@@ -247,12 +247,20 @@ header #red+button.sec{margin-left:0}
 </section>
 
 <section id="vApp" hidden>
-  <header>
-    <img src="logo.png" alt="Petrotech" onerror="this.style.display='none'">
-    <h1>BODEGA PETROTECH <small id="quien"></small></h1>
-    <button type="button" id="red" aria-live="polite">En línea</button>
-    <button class="sec" id="bOut">Salir</button>
+   <header style="display:flex;justify-content:center;align-items:center;position:relative;padding:18px 24px;min-height:105px;">
+    <div style="display:flex;align-items:center;justify-content:center;gap:18px;text-align:left;">
+      <img src="logo.png" alt="Petrotech" onerror="this.style.display='none'" style="height:82px;width:auto;background:#ffffff;border-radius:12px;padding:6px 10px;">
+      <div>
+        <h1 style="font-size:32px;font-weight:800;margin:0;letter-spacing:1px;line-height:1.1;">BODEGA PETROTECH</h1>
+        <small id="quien" style="display:block;font-size:13px;opacity:0.85;margin-top:4px;"></small>
+      </div>
+    </div>
+    <div style="position:absolute;right:24px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:10px;">
+      <button type="button" id="red" aria-live="polite" style="margin:0;">En línea</button>
+      <button class="sec" id="bOut" style="position:static;margin:0;">Salir</button>
+    </div>
   </header>
+
   <nav>
     <button class="on" data-t="sCat">📦 Catálogo</button>
     <button data-t="sPlano">🗺️ Plano</button>
