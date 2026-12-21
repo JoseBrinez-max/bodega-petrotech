@@ -1,5 +1,5 @@
 // Cambia VERSION cada vez que publiques cambios
-const VERSION = "bodega-v1";
+const VERSION = "bodega-v2";
 const FOTOS = "bodega-fotos";
 const STORAGE = "https://pilozfeyqplsymydcxzx.supabase.co/storage/v1/object/public/PRODUCTOS/";
 const PLANO = STORAGE + "plano_bodega.svg.svg";
