@@ -1,34 +1,34 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bodega Petrotech 3D</title>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,Arial,sans-serif;background:#f4f5f7}
+html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,Arial,sans-serif;background:#dfe6ee}
 canvas{display:block;touch-action:none}
 #top{position:fixed;left:8px;right:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap}
-button,input{font:600 14px system-ui;padding:9px 12px;border-radius:9px;border:1px solid #c1c4dd;background:#ffffff;color:#0c0c13}
+button,input{font:600 14px system-ui;padding:9px 12px;border-radius:9px;border:1px solid #c5ced9;background:#fff;color:#14233a}
 input{flex:1;min-width:150px;max-width:300px}
-#info{position:fixed;left:8px;bottom:8px;width:min(300px,calc(100% - 16px));background:#ffffff;border-radius:12px;padding:10px 12px;box-shadow:0 4px 18px #0c0c1333;color:#0c0c13;font-size:13px}
-#info b{color:#f18d1a;font-size:15px}
-#zonas{display:flex;gap:6px;flex-wrap:wrap}#zonas button.on{background:#f18d1a;border-color:#f18d1a;color:#0c0c13}
+#info{position:fixed;left:8px;bottom:8px;width:min(300px,calc(100% - 16px));background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 4px 18px #0003;color:#14233a;font-size:13px}
+#info b{color:#f58220;font-size:15px}
+#zonas{display:flex;gap:6px;flex-wrap:wrap}#zonas button.on{background:#22c55e;border-color:#16a34a;color:#fff}
 #niv{max-height:30vh;overflow-y:auto}
 #niv button{display:block;width:100%;text-align:left;padding:5px 8px;margin-top:4px;font-size:12px}
-#niv button.on{background:#f18d1a;border-color:#f18d1a;color:#0c0c13}
-#vr{background:#f18d1a;border-color:#f18d1a;color:#0c0c13}
+#niv button.on{background:#22c55e;border-color:#16a34a;color:#fff}
+#vr{background:#f58220;border-color:#f58220;color:#fff}
 #pad{position:fixed;right:8px;bottom:8px;display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,54px);gap:6px}
 #pad[hidden]{display:none}
-#pad button{font-size:20px;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;background:#ffffffdd}
-#pad button:active{background:#f18d1a;color:#0c0c13}
+#pad button{font-size:20px;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;background:#fffd}
+#pad button:active{background:#f58220;color:#fff}
 body.andando #info{width:min(280px,calc(100% - 222px))}
 body.andando #niv{max-height:18vh}
 #prod{max-height:26vh;overflow-y:auto}
 #prod button{display:flex;gap:8px;align-items:center;width:100%;text-align:left;padding:4px;margin-top:4px;font-size:12px}
-#prod img{width:34px;height:34px;object-fit:contain;flex:none;background:#ffffff}
-#prod .det{margin-top:6px;border-top:1px solid #c1c4dd;padding-top:6px}
+#prod img{width:34px;height:34px;object-fit:contain;flex:none;background:#fff}
+#prod .det{margin-top:6px;border-top:1px solid #c5ced9;padding-top:6px}
 #prod .det img{width:100%;height:120px}
 body.conprod #niv{max-height:14vh}
 /* pantalla grande o celular: menús guardados en el botón ☰ y ficha reducida a su título */
 #mb,#solo,#mas{display:none}
-body.compacto #mb{display:block;position:fixed;left:8px;top:8px;z-index:3;width:42px;height:42px;padding:0;font-size:20px;background:#ffffffdd}
-body.compacto #top{display:none;top:56px;right:auto;width:min(330px,calc(100% - 16px));max-height:calc(100% - 120px);overflow-y:auto;box-sizing:border-box;padding:8px;background:#fffffff2;border-radius:12px;box-shadow:0 4px 18px #0c0c1344;z-index:3}
+body.compacto #mb{display:block;position:fixed;left:8px;top:8px;z-index:3;width:42px;height:42px;padding:0;font-size:20px;background:#fffd}
+body.compacto #top{display:none;top:56px;right:auto;width:min(330px,calc(100% - 16px));max-height:calc(100% - 120px);overflow-y:auto;box-sizing:border-box;padding:8px;background:#fffffff2;border-radius:12px;box-shadow:0 4px 18px #0004;z-index:3}
 body.compacto.menu #top{display:flex}
 body.compacto.grande #solo{display:contents}
 body.compacto #info{width:auto;max-width:min(300px,calc(100% - 16px));padding:7px 10px;box-sizing:border-box}
@@ -38,21 +38,21 @@ body.compacto #info.abierto{width:min(300px,calc(100% - 16px));max-height:60vh;o
 body.compacto.andando #info{max-width:calc(100% - 172px)}
 body.compacto.andando #info.abierto{bottom:118px;max-width:calc(100% - 16px);max-height:45vh}
 body.compacto #pad{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,46px);gap:5px}
-body.compacto #pad button{background:#ffffffaa}
+body.compacto #pad button{background:#fffa}
 /* panel de altura (eje Y) */
-#alt{position:fixed;right:8px;top:64px;width:min(270px,calc(100% - 16px));box-sizing:border-box;background:#ffffff;border-radius:12px;padding:10px 12px;box-shadow:0 4px 18px #0c0c1344;color:#0c0c13;font-size:13px;z-index:4}
+#alt{position:fixed;right:8px;top:64px;width:min(270px,calc(100% - 16px));box-sizing:border-box;background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 4px 18px #0004;color:#14233a;font-size:13px;z-index:4}
 #alt[hidden]{display:none}
 #alt h4{margin:0 0 4px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
 #alt h4 button{padding:2px 8px;font-size:13px}
-#altSel{font-weight:700;color:#f18d1a;word-break:break-word}
+#altSel{font-weight:700;color:#f58220;word-break:break-word}
 #alt .fila{display:flex;gap:6px;align-items:center;margin-top:8px}
 #alt input{min-width:0;max-width:none;padding:6px}
 #alt input[type=range]{flex:1;padding:0}
 #alt input[type=number]{width:74px;flex:none}
 #alt button{padding:7px 9px;font-size:13px}
 #alt button:disabled,#alt input:disabled{opacity:.45}
-#alt #aG{background:#f18d1a;border-color:#f18d1a;color:#ffffff}
-#altEst{margin-top:8px;font-size:12px;color:#313c8e}
+#alt #aG{background:#22c55e;border-color:#16a34a;color:#fff}
+#altEst{margin-top:8px;font-size:12px;color:#4a5568}
 </style></head><body>
 <button id="mb" aria-label="Menú" aria-expanded="false">☰</button>
 <div id="top"><input id="q" list="codes" placeholder="Buscar ubicación, ej. A4-E2-S1-ENT3"><datalist id="codes"></datalist>
@@ -67,14 +67,14 @@ body.compacto #pad button{background:#ffffffaa}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
-const D={"racks":[{"name":"A2-E4-S2","kind":"metal","red":false,"b":[48.2,220.9,96.6,178.20000000000002],"lv":[{"n":1,"code":"A2-E4-S2-ENT1","cust":false},{"n":2,"code":"A2-E4-S2-ENT2","cust":false},{"n":3,"code":"A2-E4-S2-ENT3","cust":false},{"n":4,"code":"A2-E4-S2-ENT4","cust":false},{"n":5,"code":"A2-E4-S2-ENT5","cust":false},{"n":6,"code":"A2-E4-S2-ENT6","cust":false}]},{"name":"A2-E4-S1","kind":"metal","red":false,"b":[48.2,400.9,96.6,178.19999999999993],"lv":[{"n":1,"code":"A2-E4-S1-ENT1","cust":false},{"n":2,"code":"A2-E4-S1-ENT2","cust":false},{"n":3,"code":"A2-E4-S1-ENT3","cust":false},{"n":4,"code":"A2-E4-S1-ENT4","cust":false},{"n":5,"code":"A2-E4-S1-ENT5","cust":false},{"n":6,"code":"A2-E4-S1-ENT6","cust":false}]},{"name":"A2-E3-S1","kind":"metal","red":false,"b":[186.1,513.9,111.3,73.2],"lv":[{"n":1,"code":"A2-E3-S1-ENT1","cust":false},{"n":2,"code":"A2-E3-S1-ENT2","cust":false},{"n":3,"code":"A2-E3-S1-ENT3","cust":false},{"n":4,"code":"A2-E3-S1-ENT4","cust":false},{"n":5,"code":"A2-E3-S1-ENT5","cust":false}]},{"name":"A2-E1-S1","kind":"metal","red":false,"b":[402.7,220.9,96.60000000000002,250],"lv":[{"n":1,"code":"A2-E1-S1-ENT1","cust":false},{"n":2,"code":"A2-E1-S1-ENT2","cust":false},{"n":3,"code":"A2-E1-S1-ENT3","cust":false},{"n":4,"code":"A2-E1-S1-ENT4","cust":false},{"n":5,"code":"A2-E1-S1-ENT5","cust":false},{"n":6,"code":"A2-E1-S1-ENT6","cust":false}]},{"name":"A3-E1-S1","kind":"metal","red":false,"b":[780.3,280.9,96.6,243.6],"lv":[{"n":1,"code":"A3-E1-S1-ENT1","cust":false},{"n":2,"code":"A3-E1-S1-ENT2","cust":false},{"n":3,"code":"A3-E1-S1-ENT3","cust":false},{"n":4,"code":"A3-E1-S1-ENT4","cust":false},{"n":5,"code":"A3-E1-S1-ENT5","cust":false},{"n":6,"code":"A3-E1-S1-ENT6","cust":false}]},{"name":"A3-E2-S1","kind":"metal","red":false,"b":[909.5,280.9,96.6,178.2],"lv":[{"n":1,"code":"A3-E2-S1-ENT1","cust":true},{"n":2,"code":"A3-E2-S1-ENT2","cust":false},{"n":3,"code":"A3-E2-S1-ENT3","cust":false},{"n":4,"code":"A3-E2-S1-ENT4","cust":false},{"n":5,"code":"A3-E2-S1-ENT5","cust":false},{"n":6,"code":"A3-E2-S1-ENT6","cust":false}]},{"name":"A3-E3-S1","kind":"metal","red":false,"b":[1038.7,280.9,96.59999999999991,178.2],"lv":[{"n":1,"code":"A3-E3-S1-ENT1","cust":false},{"n":2,"code":"A3-E3-S1-ENT2","cust":false},{"n":3,"code":"A3-E3-S1-ENT3","cust":false},{"n":4,"code":"A3-E3-S1-ENT4","cust":false},{"n":5,"code":"A3-E3-S1-ENT5","cust":false},{"n":6,"code":"A3-E3-S1-ENT6","cust":false}]},{"name":"A3-E4-S1","kind":"metal","red":false,"b":[938.5,506.4,174.5999999999999,88.20000000000005],"lv":[{"n":1,"code":"A3-E4-S1-ENT1","cust":false},{"n":2,"code":"A3-E4-S1-ENT2","cust":false},{"n":3,"code":"A3-E4-S1-ENT3","cust":false},{"n":4,"code":"A3-E4-S1-ENT4","cust":false},{"n":5,"code":"A3-E4-S1-ENT5","cust":false},{"n":6,"code":"A3-E4-S1-ENT6","cust":true}]},{"name":"A3-E4-S2","kind":"metal","red":false,"b":[760.3,506.4,176.39999999999998,88.20000000000005],"lv":[{"n":1,"code":"A3-E4-S2-ENT1","cust":false},{"n":2,"code":"A3-E4-S2-ENT2","cust":false},{"n":3,"code":"A3-E4-S2-ENT3","cust":false},{"n":4,"code":"A3-E4-S2-ENT4","cust":false},{"n":5,"code":"A3-E4-S2-ENT5","cust":false},{"n":6,"code":"A3-E4-S2-ENT6","cust":true}]},{"name":"A4-E1-S1","kind":"metal","red":false,"b":[1098.7,343.2,96.6,216.3],"lv":[{"n":1,"code":"A4-E1-S1-ENT1","cust":false},{"n":2,"code":"A4-E1-S1-ENT2","cust":false},{"n":3,"code":"A4-E1-S1-ENT3","cust":false},{"n":4,"code":"A4-E1-S1-ENT4","cust":false},{"n":5,"code":"A4-E1-S1-ENT5","cust":false},{"n":6,"code":"A4-E1-S1-ENT6","cust":false}]},{"name":"A4-E1-S2","kind":"metal","red":false,"b":[1098.7,561.1,96.6,161.8],"lv":[{"n":1,"code":"A4-E1-S2-ENT1","cust":false},{"n":2,"code":"A4-E1-S2-ENT2","cust":false},{"n":3,"code":"A4-E1-S2-ENT3","cust":false},{"n":4,"code":"A4-E1-S2-ENT4","cust":false},{"n":5,"code":"A4-E1-S2-ENT5","cust":false},{"n":6,"code":"A4-E1-S2-ENT6","cust":false}]},{"name":"A4-E1-S3","kind":"metal","red":false,"b":[1098.7,724.6,96.6,161.8],"lv":[{"n":1,"code":"A4-E1-S3-ENT1","cust":false},{"n":2,"code":"A4-E1-S3-ENT2","cust":false},{"n":3,"code":"A4-E1-S3-ENT3","cust":false},{"n":4,"code":"A4-E1-S3-ENT4","cust":false},{"n":5,"code":"A4-E1-S3-ENT5","cust":false},{"n":6,"code":"A4-E1-S3-ENT6","cust":false}]},{"name":"A4-E2-S1","kind":"metal","red":false,"b":[1243.7,343.2,96.6,216.3],"lv":[{"n":1,"code":"A4-E2-S1-ENT1","cust":false},{"n":2,"code":"A4-E2-S1-ENT2","cust":false},{"n":3,"code":"A4-E2-S1-ENT3","cust":false},{"n":4,"code":"A4-E2-S1-ENT4","cust":false},{"n":5,"code":"A4-E2-S1-ENT5","cust":false},{"n":6,"code":"A4-E2-S1-ENT6","cust":false}]},{"name":"A4-E2-S2","kind":"metal","red":false,"b":[1243.7,561.1,96.6,161.8],"lv":[{"n":1,"code":"A4-E2-S2-ENT1","cust":true},{"n":2,"code":"A4-E2-S2-ENT2","cust":false},{"n":3,"code":"A4-E2-S2-ENT3","cust":false},{"n":4,"code":"A4-E2-S2-ENT4","cust":false},{"n":5,"code":"A4-E2-S2-ENT5","cust":false},{"n":6,"code":"A4-E2-S2-ENT6","cust":false}]},{"name":"A4-E2-S3","kind":"metal","red":false,"b":[1243.7,724.6,96.6,161.8],"lv":[{"n":1,"code":"A4-E2-S3-ENT1","cust":false},{"n":2,"code":"A4-E2-S3-ENT2","cust":false},{"n":3,"code":"A4-E2-S3-ENT3","cust":false},{"n":4,"code":"A4-E2-S3-ENT4","cust":false},{"n":5,"code":"A4-E2-S3-ENT5","cust":false},{"n":6,"code":"A4-E2-S3-ENT6","cust":false}]},{"name":"A4-E3-S1","kind":"metal","red":false,"b":[1388.7,343.2,96.6,216.3],"lv":[{"n":1,"code":"A4-E3-S1-ENT1","cust":false},{"n":2,"code":"A4-E3-S1-ENT2","cust":false},{"n":3,"code":"A4-E3-S1-ENT3","cust":false},{"n":4,"code":"A4-E3-S1-ENT4","cust":false},{"n":5,"code":"A4-E3-S1-ENT5","cust":false},{"n":6,"code":"A4-E3-S1-ENT6","cust":false}]},{"name":"A4-E3-S2","kind":"metal","red":false,"b":[1388.7,561.1,96.6,161.8],"lv":[{"n":1,"code":"A4-E3-S2-ENT1","cust":false},{"n":2,"code":"A4-E3-S2-ENT2","cust":false},{"n":3,"code":"A4-E3-S2-ENT3","cust":false},{"n":4,"code":"A4-E3-S2-ENT4","cust":false},{"n":5,"code":"A4-E3-S2-ENT5","cust":false},{"n":6,"code":"A4-E3-S2-ENT6","cust":false}]},{"name":"A4-E3-S3","kind":"metal","red":false,"b":[1388.7,724.6,96.6,161.8],"lv":[{"n":1,"code":"A4-E3-S3-ENT1","cust":true},{"n":2,"code":"A4-E3-S3-ENT2","cust":false},{"n":3,"code":"A4-E3-S3-ENT3","cust":false},{"n":4,"code":"A4-E3-S3-ENT4","cust":false},{"n":5,"code":"A4-E3-S3-ENT5","cust":false},{"n":6,"code":"A4-E3-S3-ENT6","cust":false}]},{"name":"A4-E4-S1","kind":"metal","red":false,"b":[1533.7,234.2,96.6,161.8],"lv":[{"n":1,"code":"A4-E4-S1-ENT1","cust":false},{"n":2,"code":"A4-E4-S1-ENT2","cust":false},{"n":3,"code":"A4-E4-S1-ENT3","cust":false},{"n":4,"code":"A4-E4-S1-ENT4","cust":false},{"n":5,"code":"A4-E4-S1-ENT5","cust":false},{"n":6,"code":"A4-E4-S1-ENT6","cust":false}]},{"name":"A4-E4-S2","kind":"metal","red":false,"b":[1533.7,397.6,96.6,161.8],"lv":[{"n":1,"code":"A4-E4-S2-ENT1","cust":false},{"n":2,"code":"A4-E4-S2-ENT2","cust":false},{"n":3,"code":"A4-E4-S2-ENT3","cust":false},{"n":4,"code":"A4-E4-S2-ENT4","cust":false},{"n":5,"code":"A4-E4-S2-ENT5","cust":false},{"n":6,"code":"A4-E4-S2-ENT6","cust":false}]},{"name":"A4-E4-S3","kind":"metal","red":false,"b":[1533.7,561.1,96.6,161.8],"lv":[{"n":1,"code":"A4-E4-S3-ENT1","cust":false},{"n":2,"code":"A4-E4-S3-ENT2","cust":false},{"n":3,"code":"A4-E4-S3-ENT3","cust":false},{"n":4,"code":"A4-E4-S3-ENT4","cust":false},{"n":5,"code":"A4-E4-S3-ENT5","cust":false},{"n":6,"code":"A4-E4-S3-ENT6","cust":false}]},{"name":"A4-E4-S4","kind":"metal","red":false,"b":[1533.7,724.6,96.6,161.8],"lv":[{"n":1,"code":"A4-E4-S4-ENT1","cust":true},{"n":2,"code":"A4-E4-S4-ENT2","cust":true},{"n":3,"code":"A4-E4-S4-ENT3","cust":true},{"n":4,"code":"A4-E4-S4-ENT4","cust":true},{"n":5,"code":"A4-E4-S4-ENT5","cust":false},{"n":6,"code":"A4-E4-S4-ENT6","cust":false}]},{"name":"A4-E5-S1","kind":"metal","red":false,"b":[1410.2,210.4,145.8,67.1],"lv":[{"n":1,"code":"A4-E5-S1-ENT1","cust":true},{"n":2,"code":"A4-E5-S1-ENT2","cust":false},{"n":3,"code":"A4-E5-S1-ENT3","cust":false},{"n":4,"code":"A4-E5-S1-ENT4","cust":false},{"n":5,"code":"A4-E5-S1-ENT5","cust":false}]},{"name":"A2 MOSTRADOR","kind":"esp","red":false,"b":[191,242.5,27,228.4],"lv":[{"n":1,"code":"A2 MOSTRADOR","cust":false}]},{"name":"TORNILLERO","kind":"esp","red":false,"b":[345,220.9,79.8,28.2],"lv":[{"n":1,"code":"TORNILLERO","cust":false}]},{"name":"A2 ESTANTE PL","kind":"esp","red":true,"b":[310,442.7,115,13.2],"lv":[{"n":1,"code":"A2 ESTANTE PL","cust":false}]},{"name":"A2 ESTANTE PL","kind":"esp","red":false,"b":[310,457.7,115,13.2],"lv":[{"n":1,"code":"A2 ESTANTE PL","cust":false}]},{"name":"A2 CORREAS","kind":"esp","red":false,"b":[747,280.9,5,298.2],"lv":[{"n":1,"code":"A2 CORREAS","cust":false}]},{"name":"A3 CORREAS","kind":"esp","red":false,"dir":1,"b":[759,302.7,5,200],"lv":[{"n":1,"code":"A3 CORREAS","cust":false}]},{"name":"A3 CORREAS","kind":"esp","red":false,"dir":-1,"b":[1109.1,466.8,5,50],"lv":[{"n":1,"code":"A3 CORREAS","cust":false}]},{"name":"A1 HSE","kind":"metal","red":false,"b":[70.5,582.9,34.0,304.3],"lv":[{"n":1,"code":"A1-E2-S2-ENT1","cust":false},{"n":2,"code":"A1-E2-S2-ENT2","cust":false},{"n":3,"code":"A1-E2-S2-ENT3","cust":false},{"n":4,"code":"A1-E2-S2-ENT4","cust":false},{"n":5,"code":"A1-E2-S2-ENT5","cust":false}]},{"name":"A1 HSE","kind":"metal","red":false,"b":[104.5,582.9,192.9,27.9],"lv":[{"n":1,"code":"A1-E1-S1-ENT1","cust":false},{"n":2,"code":"A1-E1-S1-ENT2","cust":false},{"n":3,"code":"A1-E1-S1-ENT3","cust":false},{"n":4,"code":"A1-E1-S1-ENT4","cust":false},{"n":5,"code":"A1-E1-S1-ENT5","cust":false},{"n":6,"code":"A1-E1-S1-ENT6","cust":false}]},{"name":"A1 HSE","kind":"metal","red":false,"b":[263.4,610.8,34.0,86.4],"lv":[{"n":1,"code":"A1-E3-S2-ENT1","cust":false},{"n":2,"code":"A1-E3-S2-ENT2","cust":false},{"n":3,"code":"A1-E3-S2-ENT3","cust":false},{"n":4,"code":"A1-E3-S2-ENT4","cust":false}]},{"name":"A1 HSE","kind":"metal","red":false,"b":[343.3,697.2,34.0,189.9],"lv":[{"n":1,"code":"A1-E4-S2-ENT1","cust":false},{"n":2,"code":"A1-E4-S2-ENT2","cust":false},{"n":3,"code":"A1-E4-S2-ENT3","cust":false},{"n":4,"code":"A1-E4-S2-ENT4","cust":false},{"n":5,"code":"A1-E4-S2-ENT5","cust":false}]},{"name":"A1 HSE","kind":"metal","red":false,"b":[104.5,859.2,204.8,27.9],"lv":[{"n":1,"code":"A1-E5-S3-ENT1","cust":false},{"n":2,"code":"A1-E5-S3-ENT2","cust":false},{"n":3,"code":"A1-E5-S3-ENT3","cust":false},{"n":4,"code":"A1-E5-S3-ENT4","cust":false},{"n":5,"code":"A1-E5-S3-ENT5","cust":false},{"n":6,"code":"A1-E5-S3-ENT6","cust":false}]}],"walls":[{"a":[67,217.0,477,217.0],"c":"#0c0c13"},{"a":[527,217.0,1121,217.0],"c":"#0c0c13"},{"a":[1611.4,217.0,1611.4,890.0],"c":"#0c0c13"},{"a":[1611.4,890.0,67,890.0],"c":"#0c0c13"},{"a":[67,890.0,67,217.0],"c":"#0c0c13"},{"a":[67,580.0,305.4,580.0],"c":"#0c0c13"},{"a":[691.6,580.0,694,580.0],"c":"#0c0c13"},{"a":[754,217.0,754,227.5],"c":"#0c0c13"},{"a":[754,277.0,754,280.0],"c":"#0c0c13"},{"a":[1117.6,217.0,1117.6,226.5],"c":"#0c0c13"},{"a":[1117.6,271.5,1117.6,274.2],"c":"#0c0c13"},{"a":[477,217.0,527,217.0],"c":"#ffffff"},{"a":[754,222,704.5,222],"c":"#f18d1a"},{"a":[1117.6,222,1069.2,222],"c":"#f18d1a"},{"a":[375,580.0,375,649.6],"c":"#f18d1a"},{"a":[386.6,580.0,386.6,649.6],"c":"#f18d1a"},{"a":[694,580.0,752,580.0],"c":"#f18d1a"},{"a":[1203,217.0,1611.4,217.0],"c":"#0c0c13"},{"a":[1121,217.0,1162,217.0],"c":"#ffffff"},{"a":[1162,217.0,1203,217.0],"c":"#ffffff"},{"a":[755.5,280.0,755.5,580.0],"c":"#0c0c13"},{"a":[1117.6,274.2,1117.6,887.3],"c":"#0c0c13"},{"a":[456.2,580.0,691.6,580.0],"c":"#0c0c13"},{"a":[752,580.0,1117.6,580.0],"c":"#0c0c13"},{"a":[380.8,580.0,380.8,887.5],"c":"#0c0c13"},{"a":[691.6,580.0,691.6,887.5],"c":"#0c0c13"}],"desks":[[456.2,580.4,236.7,50.5],[631.3,630.9,61.6,256.2],[381.1,836.4,181.2,50.5],[380.6,678.2,61.6,208.7]]}, K=1/50, CX=839, CY=587;
+const D={"racks":[{"name":"A2-E4-S2","kind":"metal","red":false,"b":[48.2,220.9,96.6,178.20000000000002],"lv":[{"n":1,"code":"A2-E4-S2-ENT1","cust":false},{"n":2,"code":"A2-E4-S2-ENT2","cust":false},{"n":3,"code":"A2-E4-S2-ENT3","cust":false},{"n":4,"code":"A2-E4-S2-ENT4","cust":false},{"n":5,"code":"A2-E4-S2-ENT5","cust":false},{"n":6,"code":"A2-E4-S2-ENT6","cust":false}]},{"name":"A2-E4-S1","kind":"metal","red":false,"b":[48.2,400.9,96.6,178.19999999999993],"lv":[{"n":1,"code":"A2-E4-S1-ENT1","cust":false},{"n":2,"code":"A2-E4-S1-ENT2","cust":false},{"n":3,"code":"A2-E4-S1-ENT3","cust":false},{"n":4,"code":"A2-E4-S1-ENT4","cust":false},{"n":5,"code":"A2-E4-S1-ENT5","cust":false},{"n":6,"code":"A2-E4-S1-ENT6","cust":false}]},{"name":"A2-E3-S1","kind":"metal","red":false,"b":[186.1,513.9,111.3,73.2],"lv":[{"n":1,"code":"A2-E3-S1-ENT1","cust":false},{"n":2,"code":"A2-E3-S1-ENT2","cust":false},{"n":3,"code":"A2-E3-S1-ENT3","cust":false},{"n":4,"code":"A2-E3-S1-ENT4","cust":false},{"n":5,"code":"A2-E3-S1-ENT5","cust":false}]},{"name":"A2-E1-S1","kind":"metal","red":false,"b":[402.7,220.9,96.60000000000002,250],"lv":[{"n":1,"code":"A2-E1-S1-ENT1","cust":false},{"n":2,"code":"A2-E1-S1-ENT2","cust":false},{"n":3,"code":"A2-E1-S1-ENT3","cust":false},{"n":4,"code":"A2-E1-S1-ENT4","cust":false},{"n":5,"code":"A2-E1-S1-ENT5","cust":false},{"n":6,"code":"A2-E1-S1-ENT6","cust":false}]},{"name":"A3-E1-S1","kind":"metal","red":false,"b":[780.3,280.9,96.6,243.6],"lv":[{"n":1,"code":"A3-E1-S1-ENT1","cust":false},{"n":2,"code":"A3-E1-S1-ENT2","cust":false},{"n":3,"code":"A3-E1-S1-ENT3","cust":false},{"n":4,"code":"A3-E1-S1-ENT4","cust":false},{"n":5,"code":"A3-E1-S1-ENT5","cust":false},{"n":6,"code":"A3-E1-S1-ENT6","cust":false}]},{"name":"A3-E2-S1","kind":"metal","red":false,"b":[909.5,280.9,96.6,178.2],"lv":[{"n":1,"code":"A3-E2-S1-ENT1","cust":true},{"n":2,"code":"A3-E2-S1-ENT2","cust":false},{"n":3,"code":"A3-E2-S1-ENT3","cust":false},{"n":4,"code":"A3-E2-S1-ENT4","cust":false},{"n":5,"code":"A3-E2-S1-ENT5","cust":false},{"n":6,"code":"A3-E2-S1-ENT6","cust":false}]},{"name":"A3-E3-S1","kind":"metal","red":false,"b":[1038.7,280.9,96.59999999999991,178.2],"lv":[{"n":1,"code":"A3-E3-S1-ENT1","cust":false},{"n":2,"code":"A3-E3-S1-ENT2","cust":false},{"n":3,"code":"A3-E3-S1-ENT3","cust":false},{"n":4,"code":"A3-E3-S1-ENT4","cust":false},{"n":5,"code":"A3-E3-S1-ENT5","cust":false},{"n":6,"code":"A3-E3-S1-ENT6","cust":false}]},{"name":"A3-E4-S1","kind":"metal","red":false,"b":[938.5,506.4,174.5999999999999,88.20000000000005],"lv":[{"n":1,"code":"A3-E4-S1-ENT1","cust":false},{"n":2,"code":"A3-E4-S1-ENT2","cust":false},{"n":3,"code":"A3-E4-S1-ENT3","cust":false},{"n":4,"code":"A3-E4-S1-ENT4","cust":false},{"n":5,"code":"A3-E4-S1-ENT5","cust":false},{"n":6,"code":"A3-E4-S1-ENT6","cust":true}]},{"name":"A3-E4-S2","kind":"metal","red":false,"b":[760.3,506.4,176.39999999999998,88.20000000000005],"lv":[{"n":1,"code":"A3-E4-S2-ENT1","cust":false},{"n":2,"code":"A3-E4-S2-ENT2","cust":false},{"n":3,"code":"A3-E4-S2-ENT3","cust":false},{"n":4,"code":"A3-E4-S2-ENT4","cust":false},{"n":5,"code":"A3-E4-S2-ENT5","cust":false},{"n":6,"code":"A3-E4-S2-ENT6","cust":true}]},{"name":"A4-E1-S1","kind":"metal","red":false,"b":[1098.7,343.2,96.6,216.3],"lv":[{"n":1,"code":"A4-E1-S1-ENT1","cust":false},{"n":2,"code":"A4-E1-S1-ENT2","cust":false},{"n":3,"code":"A4-E1-S1-ENT3","cust":false},{"n":4,"code":"A4-E1-S1-ENT4","cust":false},{"n":5,"code":"A4-E1-S1-ENT5","cust":false},{"n":6,"code":"A4-E1-S1-ENT6","cust":false}]},{"name":"A4-E1-S2","kind":"metal","red":false,"b":[1098.7,561.1,96.6,161.8],"lv":[{"n":1,"code":"A4-E1-S2-ENT1","cust":false},{"n":2,"code":"A4-E1-S2-ENT2","cust":false},{"n":3,"code":"A4-E1-S2-ENT3","cust":false},{"n":4,"code":"A4-E1-S2-ENT4","cust":false},{"n":5,"code":"A4-E1-S2-ENT5","cust":false},{"n":6,"code":"A4-E1-S2-ENT6","cust":false}]},{"name":"A4-E1-S3","kind":"metal","red":false,"b":[1098.7,724.6,96.6,161.8],"lv":[{"n":1,"code":"A4-E1-S3-ENT1","cust":false},{"n":2,"code":"A4-E1-S3-ENT2","cust":false},{"n":3,"code":"A4-E1-S3-ENT3","cust":false},{"n":4,"code":"A4-E1-S3-ENT4","cust":false},{"n":5,"code":"A4-E1-S3-ENT5","cust":false},{"n":6,"code":"A4-E1-S3-ENT6","cust":false}]},{"name":"A4-E2-S1","kind":"metal","red":false,"b":[1243.7,343.2,96.6,216.3],"lv":[{"n":1,"code":"A4-E2-S1-ENT1","cust":false},{"n":2,"code":"A4-E2-S1-ENT2","cust":false},{"n":3,"code":"A4-E2-S1-ENT3","cust":false},{"n":4,"code":"A4-E2-S1-ENT4","cust":false},{"n":5,"code":"A4-E2-S1-ENT5","cust":false},{"n":6,"code":"A4-E2-S1-ENT6","cust":false}]},{"name":"A4-E2-S2","kind":"metal","red":false,"b":[1243.7,561.1,96.6,161.8],"lv":[{"n":1,"code":"A4-E2-S2-ENT1","cust":true},{"n":2,"code":"A4-E2-S2-ENT2","cust":false},{"n":3,"code":"A4-E2-S2-ENT3","cust":false},{"n":4,"code":"A4-E2-S2-ENT4","cust":false},{"n":5,"code":"A4-E2-S2-ENT5","cust":false},{"n":6,"code":"A4-E2-S2-ENT6","cust":false}]},{"name":"A4-E2-S3","kind":"metal","red":false,"b":[1243.7,724.6,96.6,161.8],"lv":[{"n":1,"code":"A4-E2-S3-ENT1","cust":false},{"n":2,"code":"A4-E2-S3-ENT2","cust":false},{"n":3,"code":"A4-E2-S3-ENT3","cust":false},{"n":4,"code":"A4-E2-S3-ENT4","cust":false},{"n":5,"code":"A4-E2-S3-ENT5","cust":false},{"n":6,"code":"A4-E2-S3-ENT6","cust":false}]},{"name":"A4-E3-S1","kind":"metal","red":false,"b":[1388.7,343.2,96.6,216.3],"lv":[{"n":1,"code":"A4-E3-S1-ENT1","cust":false},{"n":2,"code":"A4-E3-S1-ENT2","cust":false},{"n":3,"code":"A4-E3-S1-ENT3","cust":false},{"n":4,"code":"A4-E3-S1-ENT4","cust":false},{"n":5,"code":"A4-E3-S1-ENT5","cust":false},{"n":6,"code":"A4-E3-S1-ENT6","cust":false}]},{"name":"A4-E3-S2","kind":"metal","red":false,"b":[1388.7,561.1,96.6,161.8],"lv":[{"n":1,"code":"A4-E3-S2-ENT1","cust":false},{"n":2,"code":"A4-E3-S2-ENT2","cust":false},{"n":3,"code":"A4-E3-S2-ENT3","cust":false},{"n":4,"code":"A4-E3-S2-ENT4","cust":false},{"n":5,"code":"A4-E3-S2-ENT5","cust":false},{"n":6,"code":"A4-E3-S2-ENT6","cust":false}]},{"name":"A4-E3-S3","kind":"metal","red":false,"b":[1388.7,724.6,96.6,161.8],"lv":[{"n":1,"code":"A4-E3-S3-ENT1","cust":true},{"n":2,"code":"A4-E3-S3-ENT2","cust":false},{"n":3,"code":"A4-E3-S3-ENT3","cust":false},{"n":4,"code":"A4-E3-S3-ENT4","cust":false},{"n":5,"code":"A4-E3-S3-ENT5","cust":false},{"n":6,"code":"A4-E3-S3-ENT6","cust":false}]},{"name":"A4-E4-S1","kind":"metal","red":false,"b":[1533.7,234.2,96.6,161.8],"lv":[{"n":1,"code":"A4-E4-S1-ENT1","cust":false},{"n":2,"code":"A4-E4-S1-ENT2","cust":false},{"n":3,"code":"A4-E4-S1-ENT3","cust":false},{"n":4,"code":"A4-E4-S1-ENT4","cust":false},{"n":5,"code":"A4-E4-S1-ENT5","cust":false},{"n":6,"code":"A4-E4-S1-ENT6","cust":false}]},{"name":"A4-E4-S2","kind":"metal","red":false,"b":[1533.7,397.6,96.6,161.8],"lv":[{"n":1,"code":"A4-E4-S2-ENT1","cust":false},{"n":2,"code":"A4-E4-S2-ENT2","cust":false},{"n":3,"code":"A4-E4-S2-ENT3","cust":false},{"n":4,"code":"A4-E4-S2-ENT4","cust":false},{"n":5,"code":"A4-E4-S2-ENT5","cust":false},{"n":6,"code":"A4-E4-S2-ENT6","cust":false}]},{"name":"A4-E4-S3","kind":"metal","red":false,"b":[1533.7,561.1,96.6,161.8],"lv":[{"n":1,"code":"A4-E4-S3-ENT1","cust":false},{"n":2,"code":"A4-E4-S3-ENT2","cust":false},{"n":3,"code":"A4-E4-S3-ENT3","cust":false},{"n":4,"code":"A4-E4-S3-ENT4","cust":false},{"n":5,"code":"A4-E4-S3-ENT5","cust":false},{"n":6,"code":"A4-E4-S3-ENT6","cust":false}]},{"name":"A4-E4-S4","kind":"metal","red":false,"b":[1533.7,724.6,96.6,161.8],"lv":[{"n":1,"code":"A4-E4-S4-ENT1","cust":true},{"n":2,"code":"A4-E4-S4-ENT2","cust":true},{"n":3,"code":"A4-E4-S4-ENT3","cust":true},{"n":4,"code":"A4-E4-S4-ENT4","cust":true},{"n":5,"code":"A4-E4-S4-ENT5","cust":false},{"n":6,"code":"A4-E4-S4-ENT6","cust":false}]},{"name":"A4-E5-S1","kind":"metal","red":false,"b":[1410.2,210.4,145.8,67.1],"lv":[{"n":1,"code":"A4-E5-S1-ENT1","cust":true},{"n":2,"code":"A4-E5-S1-ENT2","cust":false},{"n":3,"code":"A4-E5-S1-ENT3","cust":false},{"n":4,"code":"A4-E5-S1-ENT4","cust":false},{"n":5,"code":"A4-E5-S1-ENT5","cust":false}]},{"name":"A2 MOSTRADOR","kind":"esp","red":false,"b":[191,242.5,27,228.4],"lv":[{"n":1,"code":"A2 MOSTRADOR","cust":false}]},{"name":"TORNILLERO","kind":"esp","red":false,"b":[345,220.9,79.8,28.2],"lv":[{"n":1,"code":"TORNILLERO","cust":false}]},{"name":"A2 ESTANTE PL","kind":"esp","red":true,"b":[310,442.7,115,13.2],"lv":[{"n":1,"code":"A2 ESTANTE PL","cust":false}]},{"name":"A2 ESTANTE PL","kind":"esp","red":false,"b":[310,457.7,115,13.2],"lv":[{"n":1,"code":"A2 ESTANTE PL","cust":false}]},{"name":"A2 CORREAS","kind":"esp","red":false,"b":[747,280.9,5,298.2],"lv":[{"n":1,"code":"A2 CORREAS","cust":false}]},{"name":"A3 CORREAS","kind":"esp","red":false,"dir":1,"b":[759,302.7,5,200],"lv":[{"n":1,"code":"A3 CORREAS","cust":false}]},{"name":"A3 CORREAS","kind":"esp","red":false,"dir":-1,"b":[1109.1,466.8,5,50],"lv":[{"n":1,"code":"A3 CORREAS","cust":false}]},{"name":"A1 HSE","kind":"metal","red":false,"b":[70.5,582.9,34.0,304.3],"lv":[{"n":1,"code":"A1-E2-S2-ENT1","cust":false},{"n":2,"code":"A1-E2-S2-ENT2","cust":false},{"n":3,"code":"A1-E2-S2-ENT3","cust":false},{"n":4,"code":"A1-E2-S2-ENT4","cust":false},{"n":5,"code":"A1-E2-S2-ENT5","cust":false}]},{"name":"A1 HSE","kind":"metal","red":false,"b":[104.5,582.9,192.9,27.9],"lv":[{"n":1,"code":"A1-E1-S1-ENT1","cust":false},{"n":2,"code":"A1-E1-S1-ENT2","cust":false},{"n":3,"code":"A1-E1-S1-ENT3","cust":false},{"n":4,"code":"A1-E1-S1-ENT4","cust":false},{"n":5,"code":"A1-E1-S1-ENT5","cust":false},{"n":6,"code":"A1-E1-S1-ENT6","cust":false}]},{"name":"A1 HSE","kind":"metal","red":false,"b":[263.4,610.8,34.0,86.4],"lv":[{"n":1,"code":"A1-E3-S2-ENT1","cust":false},{"n":2,"code":"A1-E3-S2-ENT2","cust":false},{"n":3,"code":"A1-E3-S2-ENT3","cust":false},{"n":4,"code":"A1-E3-S2-ENT4","cust":false}]},{"name":"A1 HSE","kind":"metal","red":false,"b":[343.3,697.2,34.0,189.9],"lv":[{"n":1,"code":"A1-E4-S2-ENT1","cust":false},{"n":2,"code":"A1-E4-S2-ENT2","cust":false},{"n":3,"code":"A1-E4-S2-ENT3","cust":false},{"n":4,"code":"A1-E4-S2-ENT4","cust":false},{"n":5,"code":"A1-E4-S2-ENT5","cust":false}]},{"name":"A1 HSE","kind":"metal","red":false,"b":[104.5,859.2,204.8,27.9],"lv":[{"n":1,"code":"A1-E5-S3-ENT1","cust":false},{"n":2,"code":"A1-E5-S3-ENT2","cust":false},{"n":3,"code":"A1-E5-S3-ENT3","cust":false},{"n":4,"code":"A1-E5-S3-ENT4","cust":false},{"n":5,"code":"A1-E5-S3-ENT5","cust":false},{"n":6,"code":"A1-E5-S3-ENT6","cust":false}]}],"walls":[{"a":[67,217.0,477,217.0],"c":"#2b3444"},{"a":[527,217.0,1121,217.0],"c":"#2b3444"},{"a":[1611.4,217.0,1611.4,890.0],"c":"#2b3444"},{"a":[1611.4,890.0,67,890.0],"c":"#2b3444"},{"a":[67,890.0,67,217.0],"c":"#2b3444"},{"a":[67,580.0,305.4,580.0],"c":"#2b3444"},{"a":[691.6,580.0,694,580.0],"c":"#2b3444"},{"a":[754,217.0,754,227.5],"c":"#2b3444"},{"a":[754,277.0,754,280.0],"c":"#2b3444"},{"a":[1117.6,217.0,1117.6,226.5],"c":"#2b3444"},{"a":[1117.6,271.5,1117.6,274.2],"c":"#2b3444"},{"a":[477,217.0,527,217.0],"c":"#ffffff"},{"a":[754,222,704.5,222],"c":"#8a5a2b"},{"a":[1117.6,222,1069.2,222],"c":"#8a5a2b"},{"a":[375,580.0,375,649.6],"c":"#8a5a2b"},{"a":[386.6,580.0,386.6,649.6],"c":"#8a5a2b"},{"a":[694,580.0,752,580.0],"c":"#8a5a2b"},{"a":[1203,217.0,1611.4,217.0],"c":"#2b3444"},{"a":[1121,217.0,1162,217.0],"c":"#ffffff"},{"a":[1162,217.0,1203,217.0],"c":"#ffffff"},{"a":[755.5,280.0,755.5,580.0],"c":"#2b3444"},{"a":[1117.6,274.2,1117.6,887.3],"c":"#2b3444"},{"a":[456.2,580.0,691.6,580.0],"c":"#2b3444"},{"a":[752,580.0,1117.6,580.0],"c":"#2b3444"},{"a":[380.8,580.0,380.8,887.5],"c":"#2b3444"},{"a":[691.6,580.0,691.6,887.5],"c":"#2b3444"}],"desks":[[456.2,580.4,236.7,50.5],[631.3,630.9,61.6,256.2],[381.1,836.4,181.2,50.5],[380.6,678.2,61.6,208.7]]}, K=1/50, CX=839, CY=587;
 const X=x=>(x-CX)*K, Z=y=>(y-CY)*K;
 const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(R.domElement);
-const S=new THREE.Scene();S.background=new THREE.Color('#f4f5f7');
+const S=new THREE.Scene();S.background=new THREE.Color('#dfe6ee');
 const C=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,.1,300);
 const O=new THREE.OrbitControls(C,R.domElement);O.maxPolarAngle=1.5;O.minDistance=3;O.maxDistance=90;
-S.add(new THREE.HemisphereLight(0xffffff,0x313c8e,.62));
+S.add(new THREE.HemisphereLight(0xffffff,0x6f747e,.62));
 const sun=new THREE.DirectionalLight(0xffffff,.42);sun.position.set(-10,22,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-22,right:22,top:24,bottom:-24});sun.shadow.bias=-.0008;S.add(sun);
 const M={};const mat=c=>M[c]||(M[c]=new THREE.MeshLambertMaterial({color:c}));
@@ -86,13 +86,13 @@ const ball=(r,c,x,y,z,p)=>mesh(new THREE.SphereGeometry(r,18,14),c,x,y,z,p);
 // caja a partir de coordenadas del plano (x,y,ancho,fondo)
 const pl=(x,y,w,d,h,c,base=0,p)=>box(w*K,h,d*K,c,X(x+w/2),base+h/2,Z(y+d/2),p);
 const signs=[];
-function sign(t,x,y,z,s=1,bg='#0c0c13'){const c=document.createElement('canvas'),g=c.getContext('2d');g.font='700 48px system-ui,Arial';
- c.width=g.measureText(t).width+36;c.height=70;g.font='700 48px system-ui,Arial';g.fillStyle=bg;g.fillRect(0,0,c.width,70);g.fillStyle='#ffffff';g.textBaseline='middle';g.fillText(t,18,37);
+function sign(t,x,y,z,s=1,bg='#14233a'){const c=document.createElement('canvas'),g=c.getContext('2d');g.font='700 48px system-ui,Arial';
+ c.width=g.measureText(t).width+36;c.height=70;g.font='700 48px system-ui,Arial';g.fillStyle=bg;g.fillRect(0,0,c.width,70);g.fillStyle='#fff';g.textBaseline='middle';g.fillText(t,18,37);
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));
  sp.scale.set(c.width/70*.42*s,.42*s,1);sp.position.set(x,y,z);sp.renderOrder=5;CUR.add(sp);signs.push(sp)}
 // pisos
-box(60,.2,40,'#c1c4dd',0,-.25,0);
-pl(70,220,1538,667.54,.15,'#f4f5f7',-.15);
+box(60,.2,40,'#b9c2cc',0,-.25,0);
+pl(70,220,1538,667.54,.15,'#eceeec',-.15);
 // muros, puertas y ventanas
 const muros=[];
 // ventanas en el muro de arriba (y=217): [desde, hasta] en coordenadas del plano
@@ -102,28 +102,28 @@ function tramo(a,b,c,d,y0,y1,color,grosor,extra,p){const dx=(c-a)*K,dz=(d-b)*K;
  const m=box(Math.hypot(dx,dz)+extra,y1-y0,grosor,color,X((a+c)/2),(y0+y1)/2,Z((b+d)/2),p);m.rotation.y=-Math.atan2(dz,dx);return m}
 const gm=grupoMuro();
 // paredes blancas, por dentro y por fuera, con el contorno en gris para que se distingan las esquinas
-const BLANCO=new THREE.MeshLambertMaterial({color:'#313c8e',emissive:'#313c8e'}),FILO=new THREE.LineBasicMaterial({color:'#c1c4dd'});
+const BLANCO=new THREE.MeshLambertMaterial({color:'#999999',emissive:'#8c8c8c'}),FILO=new THREE.LineBasicMaterial({color:'#9aa4b2'});
 const pared=(...v)=>{const m=tramo(...v);m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),FILO));return m};
 for(const w of D.walls){const [a,b,c,d]=w.a;
- if(w.c!=='#0c0c13'){const m=tramo(a,b,c,d,0,b===580?2.6:2.45,w.c,.08,0);
-  const borde=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:'#313c8e'}));m.add(borde);if(b===d)for(const z of [-.06,.06])box(.05,.16,.04,'#313c8e',X(c-6*Math.sign(c-a)),1.1,Z(b)+z);continue}
+ if(w.c!=='#2b3444'){const m=tramo(a,b,c,d,0,b===580?2.6:2.45,w.c,.08,0);
+  const borde=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:'#4a5568'}));m.add(borde);if(b===d)for(const z of [-.06,.06])box(.05,.16,.04,'#8b95a5',X(c-6*Math.sign(c-a)),1.1,Z(b)+z);continue}
  let x=a;
  if(b===217&&d===217)for(const [v0,v1] of VENT)if(v0>=a&&v1<=c){
   pared(x,217,v0,217,0,HM,BLANCO,.14,0,gm);pared(v0,217,v1,217,0,V0,BLANCO,.14,0,gm);pared(v0,217,v1,217,V1,HM,BLANCO,.14,0,gm);x=v1}
  pared(x,b,c,d,0,HM,BLANCO,.14,x===a?.12:0,gm)}
 // ventanas corredizas de 3 vidrios lisos
-const vidrio=new THREE.MeshPhongMaterial({color:'#c1c4dd',transparent:true,opacity:.35,shininess:120,specular:'#ffffff',depthWrite:false});
-for(const [v0,v1] of VENT){const g=grupoMuro(),z=Z(217),ancho=(v1-v0)*K,hoja=ancho/3,alto=V1-V0,yc=(V0+V1)/2,al='#f4f5f7';
+const vidrio=new THREE.MeshPhongMaterial({color:'#a9d8f5',transparent:true,opacity:.35,shininess:120,specular:'#ffffff',depthWrite:false});
+for(const [v0,v1] of VENT){const g=grupoMuro(),z=Z(217),ancho=(v1-v0)*K,hoja=ancho/3,alto=V1-V0,yc=(V0+V1)/2,al='#eef1f4';
  for(const y of [V0+.025,V1-.025])box(ancho,.05,.2,al,X((v0+v1)/2),y,z,g);
  for(const x of [X(v0)+.025,X(v1)-.025])box(.05,alto,.2,al,x,yc,z,g);
  for(let i=0;i<3;i++){const cx=X(v0)+hoja*(i+.5),cz=z+(i===1?-.035:.035);
   const gl=box(hoja,alto-.1,.015,vidrio,cx,yc,cz,g);gl.castShadow=false;
   for(const s of [-1,1])box(.04,alto-.1,.04,al,cx+s*(hoja/2-.02),yc,cz,g);
   for(const s of [-1,1])box(hoja,.04,.04,al,cx,yc+s*(alto/2-.07),cz,g);
-  box(.025,.18,.03,'#313c8e',cx+(i===2?-1:1)*(hoja/2-.07),yc,cz+.03,g)}}
+  box(.025,.18,.03,'#5b6472',cx+(i===2?-1:1)*(hoja/2-.07),yc,cz+.03,g)}}
 // línea amarilla en el piso que encierra cada estante (separada 5 del estante, 3 de ancho)
 function marco(x,y,w,h){const m=5,a=3,x0=x-m-a,y0=y-m-a,W=w+2*(m+a),H=h+2*(m+a);
- for(const [lx,ly,lw,lh] of [[x0,y0,W,a],[x0,y0+H-a,W,a],[x0,y0,a,H],[x0+W-a,y0,a,H]])pl(lx,ly,lw,lh,.012,'#f8a913',.01,S)}
+ for(const [lx,ly,lw,lh] of [[x0,y0,W,a],[x0,y0+H-a,W,a],[x0,y0,a,H],[x0+W-a,y0,a,H]])pl(lx,ly,lw,lh,.012,'#e0a800',.01,S)}
 // estantes
 const picks=[],levels={},HN=.36;
 const esMadera=r=>r.name==='A1 HSE'&&!!r.lv[0].code&&r.lv[0].code.startsWith('A1-E4-S2');
@@ -135,29 +135,29 @@ D.racks.push({name:'A2-VENTANA',kind:'metal',red:false,sinMarco:true,hn:(V0-.06)
  D.racks.forEach((r,i)=>{r.key=rep_[r.name]>1?((r.lv.find(l=>l.code)||{}).code||r.name+'#'+i):r.name})}
 for(const r of D.racks){let [x,y,w,h]=r.b;const n=r.lv.length;r.grp=CUR=new THREE.Group();S.add(r.grp);
  if(r.kind==='esp'){if(!r.name.includes('CORREAS'))marco(x,y,w,h);r.geo={x,y,w,h,along:h>w};const tall=r.name.includes('TORNILL')?6*HN+.1:r.name.includes('MOSTRADOR')?1.41:r.name.includes('ESTANTE PL')?1.41:1.4;
-  const a2c=r.name.includes('CORREAS');if(a2c){r.ganchos=[]}const col=r.red?'#c8161d':r.name.includes('CORREAS')?'#f18d1a':'#313c8e',correas=r.name.includes('CORREAS'),base=correas?1.35:0,alto=correas?1.1:tall;if(r.geo)r.geo.top=alto;if(correas)r.geo=null;const m=pl(x,y,w,h,alto,col,base);m.userData={r,i:0};if(!correas||a2c)picks.push(m);
+  const a2c=r.name.includes('CORREAS');if(a2c){r.ganchos=[]}const col=r.red?'#c8161d':r.name.includes('CORREAS')?'#c9965f':'#4f95d9',correas=r.name.includes('CORREAS'),base=correas?1.35:0,alto=correas?1.1:tall;if(r.geo)r.geo.top=alto;if(correas)r.geo=null;const m=pl(x,y,w,h,alto,col,base);m.userData={r,i:0};if(!correas||a2c)picks.push(m);
   if(correas){ // tabla con chuzos hacia afuera y correas colgadas
    const dir=r.dir||-1,xt=dir<0?X(x):X(x+w),n=Math.max(3,Math.round(h/21.3));
    for(let f=0;f<2;f++)for(let i=0;i<n;i++){const zc=Z(y+h*(i+.5)/n),yc=base+alto-.1-f*.52,r=.075+.012*((i*3+f)%3),est=1.9+.3*((i+f*2)%3);
-    const chuzo=cyl(.018,.2,'#c1c4dd',xt+dir*.1,yc,zc);chuzo.rotation.z=Math.PI/2;
+    const chuzo=cyl(.018,.2,'#c5ccd6',xt+dir*.1,yc,zc);chuzo.rotation.z=Math.PI/2;
     if(a2c){m.userData.r.ganchos.push({x:xt+dir*.13,y:yc,z:zc,dir,paso:h*K/n});continue}
-    for(let j=0;j<2;j++){const c=mesh(new THREE.TorusGeometry(r,.014,8,28),'#0c0c13',xt+dir*(.07+j*.07),yc+.018-r*est,zc);
+    for(let j=0;j<2;j++){const c=mesh(new THREE.TorusGeometry(r,.014,8,28),'#1b1e24',xt+dir*(.07+j*.07),yc+.018-r*est,zc);
      c.rotation.y=Math.PI/2;c.scale.y=est;c.userData={r:m.userData.r,i:0};picks.push(c)}}}
   (levels[r.name]=levels[r.name]||[]).push({m,col,r,i:0,y:base+alto/2});
-  if(!r.red)sign(r.name.replace(/^A\d /,''),X(x+w/2),base+alto+.35,Z(y+h/2),.6,'#313c8e');continue}
+  if(!r.red)sign(r.name.replace(/^A\d /,''),X(x+w/2),base+alto+.35,Z(y+h/2),.6,'#2563a8');continue}
  // el plano dibuja los niveles uno junto a otro: en 3D se apilan
  const along=r.lv.length&&(r.name==='A1 HSE'?h>w:!(w>h*1.3));
  let fw=w,fh=h;const depth=Math.min(r.name==='A1 HSE'?34:52,along?w:h);
  if(along){x+=(w-depth)/2;fw=depth}else{y+=(h-depth)/2;fh=depth}
  if(!r.sinMarco)marco(x,y,fw,fh);r.geo={x,y,w:fw,h:fh,along};
- const wood=r.kind==='madera'||esMadera(r),post=wood?'#f18d1a':'#313c8e',board=wood?'#f18d1a':'#f18d1a',hn=hnDe(r),H=esMadera(r)?.06+(n-1)*hn+.045:.06+(n-1)*hn+.06;
- if(esMadera(r)){const W='#f18d1a',D2='#f18d1a';// mueble de madera como la foto: 4 filas (ENT1 abierta, ENT2-ENT4 con 2 divisiones = 3 casillas), ENT5 es la tapa de arriba
+ const wood=r.kind==='madera'||esMadera(r),post=wood?'#7a4f27':'#565c64',board=wood?'#c98a3d':'#b9986c',hn=hnDe(r),H=esMadera(r)?.06+(n-1)*hn+.045:.06+(n-1)*hn+.06;
+ if(esMadera(r)){const W='#c98a3d',D2='#b87a32';// mueble de madera como la foto: 4 filas (ENT1 abierta, ENT2-ENT4 con 2 divisiones = 3 casillas), ENT5 es la tapa de arriba
   pl(x,y,fw,2,H,W);pl(x,y+fh-2,fw,2,H,W);pl(x+fw-1.5,y,1.5,fh,H,D2);
   for(let i=1;i<n-1;i++)for(let j=1;j<3;j++){const yy=y+fh*j/3;pl(x,yy-1,fw-1.5,2,hn-.045,W,.06+i*hn+.045)}}
  else for(const px of [x+2,x+fw-2])for(const py of [y+2,y+fh-2])box(.07,H,.07,post,X(px),H/2,Z(py));
- r.lv.forEach((l,i)=>{const y0=.06+i*hn;pl(x,y,fw,fh,.045,l.cust?'#f18d1a':board,y0);
+ r.lv.forEach((l,i)=>{const y0=.06+i*hn;pl(x,y,fw,fh,.045,l.cust?'#f28c3b':board,y0);
   if(!wood)for(const q of [0,1])along?pl(x+q*(fw-2),y,2,fh,.07,post,y0-.015):pl(x,y+q*(fh-2),fw,2,.07,post,y0-.015);
-  const col=l.cust?'#f18d1a':wood?'#f8a913':'#c1c4dd';
+  const col=l.cust?'#f28c3b':wood?'#e0bd8c':'#d6dbe3';
   const g=new THREE.Group();g.visible=false;CUR.add(g);const long=Math.max(fw,fh),k=Math.max(2,Math.round(long/45));
   const m=new THREE.MeshLambertMaterial({color:col});
   for(let j=0;j<k;j++){const hh=hn*(.45+.3*((i*7+j*5)%4)/4),L=long/k;
@@ -171,63 +171,63 @@ CUR=S;
 const RIEL={name:'A2-RIEL-CHUZOS',key:'A2-RIEL-CHUZOS',kind:'esp',re:/^A2RIELCHUZOS$/,lv:[{n:1}]},RIEL_ITEMS=['her_0006 con_2581'],RIEL_N=5,RIEL_YB=1.55;
 const RIEL_G={x0:X(123),x1:X(188),zp:Z(217)+.07};RIEL_G.zb=RIEL_G.zp+.075;
 {const g=new THREE.Group();S.add(g);RIEL.grp=g;CUR=g;
- const {x0,x1,zp,zb}=RIEL_G,L=x1-x0,xc=(x0+x1)/2,AL='#c1c4dd',PL='#f4f5f7',tag=m=>{m.userData={r:RIEL,i:0};picks.push(m);return m};
+ const {x0,x1,zp,zb}=RIEL_G,L=x1-x0,xc=(x0+x1)/2,AL='#cfd4db',PL='#e3e7ec',tag=m=>{m.userData={r:RIEL,i:0};picks.push(m);return m};
  const barra=cyl(.011,L-.04,AL,xc,RIEL_YB,zb);barra.rotation.z=Math.PI/2;tag(barra);
  for(const px of [x0+.03,x1-.03]){ // placas ovaladas pegadas a la pared + separadores hacia la barra (como en la foto)
   tag(box(.06,.14,.018,PL,px,RIEL_YB,zp+.009));
   for(const s of [-1,1])tag(cyl(.03,.018,PL,px,RIEL_YB+s*.07,zp+.009)).rotation.x=Math.PI/2;
-  const st=cyl(.014,zb-zp-.018,'#c1c4dd',px,RIEL_YB,zp+.018+(zb-zp-.018)/2);st.rotation.x=Math.PI/2}
+  const st=cyl(.014,zb-zp-.018,'#b9bfc8',px,RIEL_YB,zp+.018+(zb-zp-.018)/2);st.rotation.x=Math.PI/2}
  const gancho=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0,0,0],[0,-.06,0],[0,-.11,.008],[0,-.14,.035],[0,-.125,.07],[0,-.09,.068]].map(a=>new THREE.Vector3(...a))),20,.0075,6,false);
  for(let j=0;j<RIEL_N;j++)tag(mesh(gancho,AL,x0+L*(j+.5)/RIEL_N,RIEL_YB,zb));
  CUR=S}
 // la misma tabla por fuera, en el corredor: espejo de la de adentro respecto al muro (y=217)
-{const [v0,v1]=VENT[0];pl(v0,2*217-222.5-20,v1-v0,20,.05,'#f18d1a',V0)}
+{const [v0,v1]=VENT[0];pl(v0,2*217-222.5-20,v1-v0,20,.05,'#c9965f',V0)}
 // oficina
-for(const [x,y,w,h] of D.desks){pl(x,y,w,h,.07,'#f18d1a',.72);for(const px of [x+4,x+w-4])for(const py of [y+4,y+h-4])box(.07,.72,.07,'#f18d1a',X(px),.36,Z(py))}
+for(const [x,y,w,h] of D.desks){pl(x,y,w,h,.07,'#a8713f',.72);for(const px of [x+4,x+w-4])for(const py of [y+4,y+h-4])box(.07,.72,.07,'#6e4522',X(px),.36,Z(py))}
 function grupo(x,y,ang){const g=new THREE.Group();g.position.set(X(x),0,Z(y));g.rotation.y=-ang*Math.PI/180;S.add(g);return g}
 for(const [x,y,a,fem] of [[542,647.25,0],[609,777.65,90],[466,738.28,-90],[475,814.55,180,1]]){const g=grupo(x,y,a);
- box(.62,.08,.6,'#0c0c13',0,.48,0,g);box(.6,.6,.08,'#0c0c13',0,.82,.32,g);cyl(.05,.45,'#0c0c13',0,.24,0,g);cyl(.3,.04,'#0c0c13',0,.03,0,g);
- for(const s of [-.14,.14]){box(.17,.16,.55,'#313c8e',s,.6,-.2,g);box(.15,.55,.15,'#313c8e',s,.28,-.45,g);box(.16,.09,.26,'#0c0c13',s,.05,-.5,g)}
- box(.46,.55,.27,'#313c8e',0,.94,.04,g);
- for(const s of x===466?[-.29]:[-.29,.29]){box(.11,.34,.12,'#313c8e',s,1.02,.02,g);box(.11,.1,.46,'#313c8e',s,.86,-.22,g);ball(.055,'#f8a913',s,.85,-.49,g)}
- ball(.16,'#f8a913',0,1.4,.02,g);const hair=ball(.17,fem?'#f8a913':'#0c0c13',0,1.45,.05,g);hair.scale.set(1,.85,1);
- if(fem){box(.28,.36,.1,'#f8a913',0,1.26,.17,g);ball(.09,'#f8a913',0,1.45,.24,g);
+ box(.62,.08,.6,'#38465c',0,.48,0,g);box(.6,.6,.08,'#1f2a3a',0,.82,.32,g);cyl(.05,.45,'#1f2a3a',0,.24,0,g);cyl(.3,.04,'#1f2a3a',0,.03,0,g);
+ for(const s of [-.14,.14]){box(.17,.16,.55,'#2f5fa8',s,.6,-.2,g);box(.15,.55,.15,'#2f5fa8',s,.28,-.45,g);box(.16,.09,.26,'#15181e',s,.05,-.5,g)}
+ box(.46,.55,.27,'#1b3a6b',0,.94,.04,g);
+ for(const s of x===466?[-.29]:[-.29,.29]){box(.11,.34,.12,'#14305c',s,1.02,.02,g);box(.11,.1,.46,'#14305c',s,.86,-.22,g);ball(.055,'#d9a27a',s,.85,-.49,g)}
+ ball(.16,'#d9a27a',0,1.4,.02,g);const hair=ball(.17,fem?'#f2d15c':'#2b1c12',0,1.45,.05,g);hair.scale.set(1,.85,1);
+ if(fem){box(.28,.36,.1,'#f2d15c',0,1.26,.17,g);ball(.09,'#e3bb3f',0,1.45,.24,g);
   // gafas
-  const marco_g='#0c0c13';
+  const marco_g='#1d2330';
   for(const s of [-1,1]){mesh(new THREE.TorusGeometry(.048,.01,8,24),marco_g,s*.062,1.4,-.163,g);box(.012,.012,.18,marco_g,s*.166,1.41,-.07,g);box(.06,.012,.012,marco_g,s*.137,1.41,-.16,g)}
   box(.032,.012,.012,marco_g,0,1.41,-.165,g)}}
-function pantalla(x,y,a){const g=grupo(x,y,a);box(.72,.42,.04,'#0c0c13',0,1.12,0,g);box(.66,.36,.01,'#c1c4dd',0,1.12,.028,g);box(.07,.14,.05,'#313c8e',0,.86,0,g);box(.3,.02,.2,'#313c8e',0,.8,0,g)}
+function pantalla(x,y,a){const g=grupo(x,y,a);box(.72,.42,.04,'#1d2330',0,1.12,0,g);box(.66,.36,.01,'#7cb7f0',0,1.12,.028,g);box(.07,.14,.05,'#5b6472',0,.86,0,g);box(.3,.02,.2,'#5b6472',0,.8,0,g)}
 for(const p of [[542,602.96,0],[665,777.65,-90],[408,738.28,90],[475,863.76,180],[594,596.4,0],[661,820.29,-90],[423,860.48,180],[412,696.46,90]])pantalla(...p);
-for(const [x,y,a] of [[542,619.37,0],[645,777.65,90],[430,738.28,-90],[475,845.71,180]]){const g=grupo(x,y,a);box(.7,.03,.22,'#f4f5f7',0,.81,0,g)}
-pl(641,662.83,42,27.88,.3,'#0c0c13',.79);pl(649,666.93,26,18.04,.03,'#ffffff',1.09);
-pl(572,841.61,48,41.01,.9,'#c1c4dd');box(.05,.4,.05,'#313c8e',X(580),.55,Z(841.61)-.03);
+for(const [x,y,a] of [[542,619.37,0],[645,777.65,90],[430,738.28,-90],[475,845.71,180]]){const g=grupo(x,y,a);box(.7,.03,.22,'#e7eaee',0,.81,0,g)}
+pl(641,662.83,42,27.88,.3,'#15181e',.79);pl(649,666.93,26,18.04,.03,'#ffffff',1.09);
+pl(572,841.61,48,41.01,.9,'#c5ccd6');box(.05,.4,.05,'#3f4a5c',X(580),.55,Z(841.61)-.03);
 // archivadores (fondo reducido al mismo factor que la zona)
 const AD=36.08;
-const arch=(x,y)=>{pl(x,y,44,AD,1.25,'#c1c4dd');for(let i=0;i<3;i++)box(.3,.04,.02,'#0c0c13',X(x+22),.3+i*.4,Z(y)-.011)};
+const arch=(x,y)=>{pl(x,y,44,AD,1.25,'#9aa4b2');for(let i=0;i<3;i++)box(.3,.04,.02,'#1f2a3a',X(x+22),.3+i*.4,Z(y)-.011)};
 for(let i=0;i<8;i++)arch(712+i*49,843.25);for(let i=0;i<5;i++){arch(712,634.13+i*40.19);arch(1062,634.13+i*40.19)}
 // estante metálico sobre el escritorio de arriba
 {const x=456.2,y=549,w=235.4,d=28,H=.06+5*HN+.06;
- for(let i=0;i<=1;i++)for(const py of [y+2,y+d-2])box(.07,H,.07,'#313c8e',X(x+2+i*(w-4)),H/2,Z(py));
- for(let i=0;i<6;i++){const y0=.06+i*HN;pl(x,y,w,d,.045,'#f18d1a',y0);for(const q of [0,d-2])pl(x,y+q,w,2,.07,'#313c8e',y0-.015)}}
+ for(let i=0;i<=1;i++)for(const py of [y+2,y+d-2])box(.07,H,.07,'#565c64',X(x+2+i*(w-4)),H/2,Z(py));
+ for(let i=0;i<6;i++){const y0=.06+i*HN;pl(x,y,w,d,.045,'#b9986c',y0);for(const q of [0,d-2])pl(x,y+q,w,2,.07,'#565c64',y0-.015)}}
 // extintor amarillo
-{const g=grupo(636,232,0);cyl(.13,.55,'#f8a913',0,.9,0,g);ball(.13,'#f8a913',0,1.17,0,g);cyl(.05,.12,'#0c0c13',0,1.32,0,g);box(.22,.04,.06,'#0c0c13',.05,1.39,0,g)}
+{const g=grupo(636,232,0);cyl(.13,.55,'#ffd21f',0,.9,0,g);ball(.13,'#ffd21f',0,1.17,0,g);cyl(.05,.12,'#1d2330',0,1.32,0,g);box(.22,.04,.06,'#1d2330',.05,1.39,0,g)}
 // la gata
-{const g=grupo(164,290,180);const bed=cyl(.52,.16,'#f8a913',0,.09,0,g);bed.scale.z=1.35;cyl(.4,.04,'#f4f5f7',0,.18,0,g).scale.z=1.35;
- ball(.3,'#313c8e',0,.4,.14,g).scale.set(1.05,.8,1.25);ball(.21,'#c1c4dd',0,.55,-.27,g);
- for(const s of [-1,1]){mesh(new THREE.ConeGeometry(.09,.17,4),'#313c8e',s*.13,.76,-.27,g);box(.08,.012,.012,'#0c0c13',s*.085,.58,-.475,g);ball(.085,'#c1c4dd',s*.13,.27,-.3,g)}
- ball(.032,'#f8a913',0,.53,-.48,g);
- const t=mesh(new THREE.TorusGeometry(.34,.065,8,24,2.4),'#313c8e',.02,.27,.2,g);t.rotation.x=Math.PI/2;t.rotation.z=-.3}
+{const g=grupo(164,290,180);const bed=cyl(.52,.16,'#d9688c',0,.09,0,g);bed.scale.z=1.35;cyl(.4,.04,'#f6c7d5',0,.18,0,g).scale.z=1.35;
+ ball(.3,'#8d939c',0,.4,.14,g).scale.set(1.05,.8,1.25);ball(.21,'#9aa0a9',0,.55,-.27,g);
+ for(const s of [-1,1]){mesh(new THREE.ConeGeometry(.09,.17,4),'#8d939c',s*.13,.76,-.27,g);box(.08,.012,.012,'#22262d',s*.085,.58,-.475,g);ball(.085,'#c3c8cf',s*.13,.27,-.3,g)}
+ ball(.032,'#e8849b',0,.53,-.48,g);
+ const t=mesh(new THREE.TorusGeometry(.34,.065,8,24,2.4),'#6d737d',.02,.27,.2,g);t.rotation.x=Math.PI/2;t.rotation.z=-.3}
 // pasillo exterior entre la bodega y el patio
 // corredor de 103 de ancho arriba, a la derecha y abajo, con sus dos líneas amarillas
-for(const [x,y,w,h] of [[70,112,1646,103],[1613,215,103,780],[70,892,1543,103]])pl(x,y,w,h,.15,'#c1c4dd',-.14);
-for(const [x,y,w,h] of [[70,115,1646,3],[70,209,1549,3],[1616,209,3,689],[1713,115,3,877],[70,895,1549,3],[70,989,1646,3]])pl(x,y,w,h,.012,'#f8a913',.01);
+for(const [x,y,w,h] of [[70,112,1646,103],[1613,215,103,780],[70,892,1543,103]])pl(x,y,w,h,.15,'#d8dce0',-.14);
+for(const [x,y,w,h] of [[70,115,1646,3],[70,209,1549,3],[1616,209,3,689],[1713,115,3,877],[70,895,1549,3],[70,989,1646,3]])pl(x,y,w,h,.012,'#e0a800',.01);
 // techo del corredor de arriba: desde donde inicia el patio (x=70) hasta el límite de A2 (x=754)
 const TECHO={x0:70,x1:754,yf:107,ym:217,hf:2.45,hm:2.75,n:5};
 TECHO.postes=Array.from({length:TECHO.n+1},(_,i)=>TECHO.x0+3+i*(TECHO.x1-TECHO.x0-6)/TECHO.n);
 {const {x0,x1,yf,ym,hf,hm,postes}=TECHO,largo=(x1-x0)*K,fondo=(ym-yf)*K,ang=Math.atan2(hm-hf,fondo),inc=Math.hypot(fondo,hm-hf);
- const tubo='#313c8e',xc=X((x0+x1)/2),zc=Z((yf+ym)/2),yc=(hf+hm)/2;
+ const tubo='#5b6472',xc=X((x0+x1)/2),zc=Z((yf+ym)/2),yc=(hf+hm)/2;
  // lámina inclinada hacia afuera, semitransparente para ver lo que hay debajo
- const teja=new THREE.MeshLambertMaterial({color:'#c1c4dd',transparent:true,opacity:.55,depthWrite:false});
+ const teja=new THREE.MeshLambertMaterial({color:'#9fb4c9',transparent:true,opacity:.55,depthWrite:false});
  const t=box(largo,.03,inc,teja,xc,yc+.07,zc);t.rotation.x=-ang;t.castShadow=false;
  // tubos: vigas a lo largo (afuera y contra el muro), parales y travesaños
  for(const [y,h] of [[yf,hf],[ym,hm]])cyl(.045,largo,tubo,xc,h,Z(y)).rotation.z=Math.PI/2;
@@ -235,27 +235,27 @@ TECHO.postes=Array.from({length:TECHO.n+1},(_,i)=>TECHO.x0+3+i*(TECHO.x1-TECHO.x
   cyl(.035,inc,tubo,X(x),yc,zc).rotation.x=Math.PI/2-ang}}
 // patio con carpa a dos aguas: lados azules, abierta hacia la derecha
 {const x0=70,x1=381,y0=-211,y1=100,ym=(y0+y1)/2,alero=2.4,cumbre=4;
- pl(x0,y0,x1-x0,y1-y0,.15,'#c1c4dd',-.14);
- const lona=new THREE.MeshLambertMaterial({color:'#313c8e',transparent:true,opacity:.3,depthWrite:false,side:THREE.DoubleSide});
- for(const x of [x0+4,(x0+x1)/2,x1-4])for(const y of [y0+4,ym,y1-4])if(y!==ym||x!==x1-4)box(.09,alero,.09,'#313c8e',X(x),alero/2,Z(y));
+ pl(x0,y0,x1-x0,y1-y0,.15,'#cfd8e3',-.14);
+ const lona=new THREE.MeshLambertMaterial({color:'#2f7fd6',transparent:true,opacity:.3,depthWrite:false,side:THREE.DoubleSide});
+ for(const x of [x0+4,(x0+x1)/2,x1-4])for(const y of [y0+4,ym,y1-4])if(y!==ym||x!==x1-4)box(.09,alero,.09,'#5b6472',X(x),alero/2,Z(y));
  const cara=pts=>{const g=new THREE.BufferGeometry(),v=[];for(let i=1;i<pts.length-1;i++)for(const q of [pts[0],pts[i],pts[i+1]])v.push(X(q[0]),q[1],Z(q[2]));
   g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.computeVertexNormals();const m=mesh(g,lona,0,0,0);m.receiveShadow=false;return m};
  cara([[x0,alero,y0],[x1,alero,y0],[x1,cumbre,ym],[x0,cumbre,ym]]);
  cara([[x0,alero,y1],[x1,alero,y1],[x1,cumbre,ym],[x0,cumbre,ym]]);
  for(const y of [y0,y1])cara([[x0,0,y],[x1,0,y],[x1,alero,y],[x0,alero,y]]);
  cara([[x0,0,y0],[x0,0,y1],[x0,alero,y1],[x0,cumbre,ym],[x0,alero,y0]]);
- box((x1-x0)*K,.06,.06,'#313c8e',X((x0+x1)/2),cumbre,Z(ym))}
+ box((x1-x0)*K,.06,.06,'#5b6472',X((x0+x1)/2),cumbre,Z(ym))}
 // dique de lubricantes: en diagonal, abajo a la derecha de la esquina donde termina A4 (1611.4, 958)
 const DQ={x:1755,y:1032,w:310,h:120};
-pl(DQ.x,DQ.y,DQ.w,DQ.h,.06,'#f8a913');for(const [x,y,w,h] of [[DQ.x,DQ.y,DQ.w,8],[DQ.x,DQ.y+DQ.h-8,DQ.w,8],[DQ.x,DQ.y,8,DQ.h],[DQ.x+DQ.w-8,DQ.y,8,DQ.h]])pl(x,y,w,h,.25,'#f8a913');
-for(let i=0;i<6;i++){const x=X(DQ.x+40+i*46),z=Z(DQ.y+60),c=i%2?'#f18d1a':'#313c8e';cyl(.38,1,c,x,.56,z);for(const y of [.35,.75])cyl(.4,.05,'#0c0c13',x,y,z)}
+pl(DQ.x,DQ.y,DQ.w,DQ.h,.06,'#f3e4b8');for(const [x,y,w,h] of [[DQ.x,DQ.y,DQ.w,8],[DQ.x,DQ.y+DQ.h-8,DQ.w,8],[DQ.x,DQ.y,8,DQ.h],[DQ.x+DQ.w-8,DQ.y,8,DQ.h]])pl(x,y,w,h,.25,'#e0a800');
+for(let i=0;i<6;i++){const x=X(DQ.x+40+i*46),z=Z(DQ.y+60),c=i%2?'#b5402f':'#2f6db0';cyl(.38,1,c,x,.56,z);for(const y of [.35,.75])cyl(.4,.05,'#1f2a3a',x,y,z)}
 // letreros
-for(const [t,x,y] of [['A1 HSE',226,727.62],['A2',600,330],['A3',931,250],['A4',1234,319.63],['OFICINA',536,711.22],['ARCHIVO',904,727.62]])sign(t,X(x),2.9,Z(y),1.35,'#313c8e');
-sign('PATIO',X(225),4.6,Z(-55),1.2,'#313c8e');sign('DIQUE LUBRICANTES',X(DQ.x+DQ.w/2),2,Z(DQ.y+DQ.h/2),1.1,'#f8a913');
+for(const [t,x,y] of [['A1 HSE',226,727.62],['A2',600,330],['A3',931,250],['A4',1234,319.63],['OFICINA',536,711.22],['ARCHIVO',904,727.62]])sign(t,X(x),2.9,Z(y),1.35,'#475a75');
+sign('PATIO',X(225),4.6,Z(-55),1.2,'#1f5c99');sign('DIQUE LUBRICANTES',X(DQ.x+DQ.w/2),2,Z(DQ.y+DQ.h/2),1.1,'#8a6700');
 // zonas: el piso se ilumina al elegirlas
 const ZONAS={A1HSE:{n:'A1 HSE',b:[67,580,313.8,307.54]},A2:{n:'A2',b:[67,217,688,363]},A3:{n:'A3',b:[755.5,217,362.1,363]},A4:{n:'A4',b:[1117.6,217,493.8,673]}};
 for(const k in ZONAS){const z=ZONAS[k],[x,y,w,h]=z.b;
- z.m=new THREE.Mesh(new THREE.BoxGeometry((w-8)*K,.02,(h-8)*K),new THREE.MeshBasicMaterial({color:'#f18d1a',transparent:true,opacity:.5,depthWrite:false}));
+ z.m=new THREE.Mesh(new THREE.BoxGeometry((w-8)*K,.02,(h-8)*K),new THREE.MeshBasicMaterial({color:'#12d65a',transparent:true,opacity:.5,depthWrite:false}));
  z.m.position.set(X(x+w/2),.015,Z(y+h/2));z.m.visible=false;S.add(z.m);
  const t=new THREE.Mesh(new THREE.PlaneGeometry(w*K,h*K),new THREE.MeshBasicMaterial({visible:false}));
  t.rotation.x=-Math.PI/2;t.position.set(X(x+w/2),.01,Z(y+h/2));t.userData={zona:k};S.add(t);z.t=t}
@@ -267,11 +267,11 @@ function elegirZona(k,fly,deFuera){const z=ZONAS[k];limpiar();piso(k);actual=k;i
  if(fly&&andando){[px,py,rumbo]={A1HSE:[229,776.83,0],A2:[660,330,Math.PI/2],A3:[893,240,Math.PI],A4:[1220,855.49,0]}[k];mira=-.08;ponerCamara();return}
  if(fly){const [x,y,w,h]=z.b;volar(X(x+w/2),0,Z(y+h/2),Math.max(w,h)*K*1.6*Math.max(1,1.2/C.aspect))}}
 // selección
-const marca=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:'#f18d1a',transparent:true,opacity:.55,depthTest:false}));
+const marca=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:'#12d65a',transparent:true,opacity:.55,depthTest:false}));
 marca.renderOrder=4;marca.visible=false;S.add(marca);
 function marcar(list){const b=new THREE.Box3();for(const e of list)b.expandByObject(e.g||e.m);b.getSize(marca.scale);b.getCenter(marca.position);marca.scale.addScalar(.05);marca.visible=true}
 let sel=[],actual='';const $=i=>document.getElementById(i);
-function pintar(list,on){for(const e of list){if(e.g){e.m.color.set(on?'#f18d1a':e.col);e.m.emissive.set(on?'#f18d1a':'#0c0c13')}else e.m.material=mat(on?'#f18d1a':e.col)}}
+function pintar(list,on){for(const e of list){if(e.g){e.m.color.set(on?'#22c55e':e.col);e.m.emissive.set(on?'#0f5c2c':'#000')}else e.m.material=mat(on?'#22c55e':e.col)}}
 function volar(x,y,z,r=9){if(andando)return irA(x,y,z);const d=C.position.clone().sub(O.target).setLength(r);if(d.y<r*.7)d.y=r*.7;O.target.set(x,y,z);C.position.set(x,y,z).add(d);O.update()}
 function elegir(r,i,fly,deFuera){altDe({r});pintar(sel,false);const l=r.lv[i];const cod=l.code||r.name;actual=cod.replace(/[-_\s]/g,'');
  if(!deFuera&&window.parent!==window)parent.postMessage({tipo:'ubi',codigo:cod},'*');
@@ -287,10 +287,10 @@ function elegir(r,i,fly,deFuera){altDe({r});pintar(sel,false);const l=r.lv[i];co
 // ---- productos de cada ubicación (cajas con foto) ----
 const norma=t=>String(t||'').toUpperCase().replace(/ CUSTODIA$/,'').replace(/[-_\s]/g,'');
 let PROD=new Map(),selActual=null;
-const carton=new THREE.MeshLambertMaterial({color:'#f8a913'});
+const carton=new THREE.MeshLambertMaterial({color:'#c9a574'});
 const de=(r,i)=>r.re?[...PROD].filter(([k])=>r.re.test(k)).flatMap(([k,v])=>v):PROD.get(norma(r.kind==='esp'?r.name:r.lv[i].code))||[];
 function lienzo(texto){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
- g.fillStyle='#c1c4dd';g.fillRect(0,0,128,128);g.fillStyle='#0c0c13';g.textAlign='center';g.textBaseline='middle';g.font='700 20px system-ui';g.fillText(texto,64,64,120);return c}
+ g.fillStyle='#d5d9df';g.fillRect(0,0,128,128);g.fillStyle='#14233a';g.textAlign='center';g.textBaseline='middle';g.font='700 20px system-ui';g.fillText(texto,64,64,120);return c}
 // quita el fondo claro desde los bordes y deja el producto apoyado abajo
 function recortar(img,c,colgar){const k=Math.min(128/img.width,128/img.height),w=Math.max(1,Math.round(img.width*k)),h=Math.max(1,Math.round(img.height*k));
  const a=document.createElement('canvas');a.width=w;a.height=h;const g=a.getContext('2d');g.drawImage(img,0,0,w,h);
@@ -330,16 +330,16 @@ for(const r of D.racks){const pl_=r.name.includes('ESTANTE PL'),mo=r.name.includ
  const g=new THREE.Group();g.position.set(X(x+w/2),0,Z(y+h/2));g.rotation.y=giro;S.add(g);r.mg=g;
  for(const e of levels[r.name])if(e.r===r)e.m.visible=false;
  const filas=to?16:mo?5:10,alto=to?2.3:mo?1.35:1.11,base=pl_?.3:.06,paso=alto/filas,cols=to?6:Math.max(5,Math.round(ancho/(mo?.24:.27))),cw=(ancho-.08)/cols;
- const c=to?'#313c8e':mo?'#313c8e':'#c1c4dd',B=(bw,bh,bd,col,bx,by,bz)=>box(bw,bh,bd,col,bx,by,bz,g);
+ const c=to?'#27398f':mo?'#5a6068':'#b9c0c9',B=(bw,bh,bd,col,bx,by,bz)=>box(bw,bh,bd,col,bx,by,bz,g);
  for(const q of [-1,1])B(.045,base+alto+.015,to?prof:.045,c,q*ancho/2,(base+alto+.015)/2,to?0:-prof/2+.03);
  if(mo)for(const q of [-1,1])B(.045,alto+.015,.045,c,q*ancho/2,(alto+.015)/2,prof/2-.03);
  if(pl_)for(const q of [-1,1])B(.06,.05,prof+.16,c,q*ancho/2,.03,0);
  for(let i=0;i<=filas;i++)B(ancho,pl_?.025:.03,to?prof:.04,c,0,base+i*paso,to?0:pl_?-prof/2+.03:prof/2-.04);
- if(to){B(ancho,alto,.02,'#313c8e',0,base+alto/2,-prof/2);for(let j=1;j<cols;j++)B(.012,alto,prof,'#313c8e',-ancho/2+.04+j*cw,base+alto/2,0)}
+ if(to){B(ancho,alto,.02,'#141d52',0,base+alto/2,-prof/2);for(let j=1;j<cols;j++)B(.012,alto,prof,'#1d2a6e',-ancho/2+.04+j*cw,base+alto/2,0)}
  const slots=[];g.updateMatrixWorld();
  for(let i=filas-1;i>=0;i--)for(let j=0;j<cols;j++)slots.push(new THREE.Vector3(-ancho/2+.04+cw*(j+.5),base+i*paso+paso*.45,0));
  const bh=paso*(to?.8:.7),bw=cw*.92;
- if(!to){const im=new THREE.InstancedMesh(GAVETA,mat(mo?'#313c8e':rojo?'#c4161c':'#313c8e'),slots.length),o=new THREE.Object3D();
+ if(!to){const im=new THREE.InstancedMesh(GAVETA,mat(mo?'#474c53':rojo?'#c4161c':'#1d4fc4'),slots.length),o=new THREE.Object3D();
   slots.forEach((v,j)=>{o.position.copy(v);o.scale.set(bw,bh,prof);o.updateMatrix();im.setMatrixAt(j,o.matrix)});g.add(im)}
  muebles.push({r,g,slots,bw,bh,prof,to,parte:pl_?(rojo?1:0):0,partes:pl_?2:1})}
 const sitio=(name,re)=>({name,re,kind:'esp',lv:[{n:1}]});
@@ -369,8 +369,8 @@ function crearTodas(){quitarCajas();
   for(let j=0;j<ver+(lista.length>ver?1:0);j++){const p=j<ver?lista[j]:null,G=hs[j],r=G.r,s=Math.min(.5,G.paso*.95),giro=G.dir*Math.PI/2;
    const o=poner(FRENTE,cara(p||{c:'+'+(lista.length-ver)},true),s,s,1,new THREE.Vector3(G.x,G.y+.02-s/2,G.z),giro,r.grp);
    o.userData={r,i:0,prod:p,esCaja:true};picks.push(o);cajas.push(o);
-   if(!p)continue;const c=document.createElement('canvas');c.width=192;c.height=48;const g=c.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,192,48);
-   g.fillStyle='#0c0c13';g.font='700 28px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(p.c,96,25,184);
+   if(!p)continue;const c=document.createElement('canvas');c.width=192;c.height=48;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,192,48);
+   g.fillStyle='#14233a';g.font='700 28px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(p.c,96,25,184);
    cajas.push(poner(FRENTE,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}),s*.8,s*.2,1,new THREE.Vector3(G.x-G.dir*.09,G.y+.09,G.z),giro,r.grp))}}
  // patio y dique de lubricantes: productos parados en el piso y sobre las canecas
  for(const [r,puestos,s] of SUELOS){const lista=de(r,0),max=puestos.length,ver=lista.length>max?max-1:lista.length;
@@ -435,8 +435,8 @@ function colgarRiel(){for(const o of rielItems){if(o.parent)o.parent.remove(o);c
  for(let j=0;j<ver+(lista.length>ver?1:0);j++){const p=j<ver?lista[j]:null,hx=x0+paso*(j+.5),gy=RIEL_YB-.13,zc=zb+.078;
   const o=poner(FRENTE,cara(p||{c:'+'+(lista.length-ver)},true),s,s,1,new THREE.Vector3(hx,gy+.02-s/2,zc),0,RIEL.grp);
   o.userData={r:RIEL,i:0,prod:p,esCaja:true};picks.push(o);rielItems.push(o);if(!p)continue;
-  const c=document.createElement('canvas');c.width=192;c.height=48;const g=c.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,192,48);
-  g.fillStyle='#0c0c13';g.font='700 28px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(p.c,96,25,184);
+  const c=document.createElement('canvas');c.width=192;c.height=48;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,192,48);
+  g.fillStyle='#14233a';g.font='700 28px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(p.c,96,25,184);
   rielItems.push(poner(FRENTE,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}),s*1.05,s*.26,1,new THREE.Vector3(hx,gy+.02-s-.05,zc+.003),0,RIEL.grp))}}
 const EXTRAS={A2RIELCHUZOS:{n:'A2-RIEL-CHUZOS',sub:'Riel flotante de chuzos junto a la ventana de A2',t:()=>[(RIEL_G.x0+RIEL_G.x1)/2,RIEL_YB-.3,Z(217)+.145]}};
 function irExtra(ex){limpiar();actual='';$('tit').textContent=ex.n;$('sub').textContent=ex.sub;const [x,y,z]=ex.t();volar(x,y,z,5)}
@@ -506,7 +506,7 @@ addEventListener('resize',()=>{C.aspect=innerWidth/innerHeight;C.updateProjectio
 // ---- recorrido a pie ----
 // obstáculos en coordenadas del plano: [x, y, ancho, fondo]
 const OBS=[];
-for(const w of D.walls)if(w.c==='#0c0c13'){const [a,b,c,d]=w.a;OBS.push([Math.min(a,c)-3.5,Math.min(b,d)-3.5,Math.abs(c-a)+7,Math.abs(d-b)+7])}
+for(const w of D.walls)if(w.c==='#2b3444'){const [a,b,c,d]=w.a;OBS.push([Math.min(a,c)-3.5,Math.min(b,d)-3.5,Math.abs(c-a)+7,Math.abs(d-b)+7])}
 for(const r of D.racks){let [x,y,w,h]=r.b;
  if(r.kind!=='esp'){const hse=r.name==='A1 HSE',along=hse?h>w:!(w>h*1.3),d=Math.min(hse?34:52,along?w:h);if(along){x+=(w-d)/2;w=d}else{y+=(h-d)/2;h=d}}
  OBS.push([x,y,w,h])}
@@ -530,7 +530,7 @@ function recorrer(on){if(on===andando)return;andando=on;O.enabled=!on;teclas.cle
  else{C.rotation.order='XYZ';$('tit').textContent='Toca un estante';$('sub').textContent='Arrastra para girar · rueda o pellizco para acercar · clic derecho o dos dedos para mover.';vista(false)}}
 // ¿hay un muro entre dos puntos?
 function tapado(ax,ay,bx,by){for(let i=1;i<40;i++){const x=ax+(bx-ax)*i/40,y=ay+(by-ay)*i/40;
-  if(D.walls.some(w=>{if(w.c!=='#0c0c13')return false;const [a,b,c,d]=w.a;return x>Math.min(a,c)-4&&x<Math.max(a,c)+4&&y>Math.min(b,d)-4&&y<Math.max(b,d)+4}))return true}return false}
+  if(D.walls.some(w=>{if(w.c!=='#2b3444')return false;const [a,b,c,d]=w.a;return x>Math.min(a,c)-4&&x<Math.max(a,c)+4&&y>Math.min(b,d)-4&&y<Math.max(b,d)+4}))return true}return false}
 function irA(x,y,z){const tx=x/K+CX,ty=z/K+CY;
  busca:for(let d=72;d<400;d+=6)for(let i=0;i<16;i++){const a=i*Math.PI/8,nx=tx+Math.cos(a)*d,ny=ty+Math.sin(a)*d;
   if(libre(nx,ny)&&!tapado(nx,ny,tx,ty)){px=nx;py=ny;rumbo=Math.atan2(nx-tx,ny-ty);mira=Math.max(-.7,Math.min(.4,Math.atan2(y-OJO,d*K)));break busca}}
@@ -569,4 +569,21 @@ $('asal').onclick=()=>parent.postMessage({tipo:'app',accion:'salir'},'*');
 addEventListener('message',e=>{if(e.source!==parent||e.data?.tipo!=='grande'||grande===e.data.on)return;grande=e.data.on;compactar()});
 chico.addEventListener('change',compactar);compactar();
 vista(false);(function loop(ms=0){const dt=Math.min(.05,(ms-ultimo)/1000);ultimo=ms;andando?caminar(Math.max(0,dt)):O.update();R.render(S,C);requestAnimationFrame(loop)})();
+// ---- Enviar ubicación seleccionada a la app (filtra el Catálogo) ----
+(function(){
+  if (window.parent === window) return; // solo si está dentro del iframe
+  const enviar = ubicacion => window.parent.postMessage({ tipo: 'filtrarUbicacion', ubicacion }, '*');
+
+  const _zona = elegirZona;
+  elegirZona = function(k, fly, deFuera){
+    _zona.apply(this, arguments);
+    if (!deFuera) enviar(ZONAS[k].n);          // "A1 HSE", "A2", "A3", "A4"
+  };
+
+  const _elegir = elegir;
+  elegir = function(r, i, fly, deFuera){
+    _elegir.apply(this, arguments);
+    if (!deFuera) { const l = r.lv[i]; enviar(l.code || r.name); } // "A4-02-01", "PATIO"…
+  };
+})();
 </script></body></html>

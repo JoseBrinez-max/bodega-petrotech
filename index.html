@@ -174,8 +174,10 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
   stroke: none !important;
 }
 #svgContenedor svg text.svg-zona-activa tspan { fill: #f18d1a !important; }
-#visor3d{width:100%;height:560px;border:1px solid var(--br);border-radius:14px;background:#f4f5f7}
-@media (max-width:820px){#visor3d{height:70vh}}
+#visor3d{width:100%;height:max(560px,calc(100vh - 320px));border:1px solid var(--br);border-radius:14px;background:#f4f5f7}
+@media (max-width:820px){#visor3d{height:75vh;min-height:420px}}
+.chip-ubi{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:14px}
+.chip-ubi[hidden]{display:none}
 
 .pl-botones{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}
 /* pantalla grande: plano a un lado y artículos al otro */
@@ -271,6 +273,7 @@ header #red+button.sec{margin-left:0}
           <option value="ubicacion:1">Ordenar: Ubicación</option>
         </select>
       </div>
+      <div class="chip-ubi" id="chipUbi" hidden><span id="chipUbiTxt"></span><button type="button" class="sec" id="bQuitaUbi">✕ Quitar filtro</button></div>
       <div class="meta" id="estado"></div>
       <div id="cuerpo" class="grid-cat"></div>
       <p style="text-align:center;margin-top:20px"><button class="sec" id="bMas" hidden>Mostrar más productos</button></p>
@@ -300,7 +303,7 @@ header #red+button.sec{margin-left:0}
       <div class="pl-botones"><button type="button" class="sec" id="bVer3d">🧊 Ver en 3D</button><button type="button" class="sec" id="bGrande">⛶ Pantalla grande</button></div>
       <div class="meta" id="pEstado">Cargando plano de la bodega…</div>
       <div class="plano-grid">
-        <iframe id="visor3d" title="Bodega en 3D" hidden></iframe>
+        <iframe id="visor3d" title="Bodega en 3D" allow="fullscreen" allowfullscreen hidden></iframe>
         <div class="svg-stage" id="svgStage">
           <div class="zoom-ctrls">
             <button type="button" class="sec" id="zIn" title="Acercar">➕</button>
@@ -600,9 +603,28 @@ async function cargar(){
   $("codigos").innerHTML = [...new Set(datos.map(r => r.codigo))].map(c => `<option value="${esc(c)}">`).join("");
   tope = 50; pintar();
 }
+// filtro por ubicación/zona venido del plano 3D (ej. "A4-02-01", "A4", "PATIO")
+let ubiPlano = "";
+const limpiaUbi = s => String(s ?? "").toUpperCase().replace(/ CUSTODIA$/, "").replace(/[^A-Z0-9]/g, "");
+function coincideUbiPlano(ub){
+  if (!ubiPlano) return true;
+  const a = String(ub ?? "").toUpperCase(), b = ubiPlano.toUpperCase();
+  if (limpiaUbi(a) === limpiaUbi(b)) return true;
+  return a.startsWith(b) && !/[A-Z0-9]/.test(a.charAt(b.length)); // zona completa: A4 → A4-02-01
+}
+function filtrarCatalogoPorUbicacion(ubi){
+  ubi = String(ubi ?? "").trim();
+  if (!ubi) return;
+  activarPestana("sCat");
+  $("q").value = ""; $("fUbi").value = "";
+  ubiPlano = ubi; tope = 50; pintar();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function quitarFiltroUbiPlano(){ ubiPlano = ""; tope = 50; pintar(); }
 function pintar(){
   const t = norm($("q").value).split(/\s+/).filter(Boolean), u = $("fUbi").value;
-  let f = datos.filter(r => (!u || r.ubicacion === u) && t.every(x => norm(r.codigo + " " + r.descripcion + " " + r.ubicacion).includes(x)));
+  $("chipUbi").hidden = !ubiPlano; $("chipUbiTxt").textContent = "📍 Filtrando por: " + ubiPlano;
+  let f = datos.filter(r => (!u || r.ubicacion === u) && coincideUbiPlano(r.ubicacion) && t.every(x => norm(r.codigo + " " + r.descripcion + " " + r.ubicacion).includes(x)));
   const k = orden.k;
   f.sort((a, b) => (k === "cantidad" ? Number(a[k]) - Number(b[k]) : String(a[k]).localeCompare(String(b[k]), "es", { numeric: true })) * orden.d);
 
@@ -630,6 +652,7 @@ function activarPestana(idPestana){
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x.dataset.t === idPestana));
   for (const s of ["sCat", "sPlano", "sCont", "sMov", "sDif"]) $(s).hidden = s !== idPestana;
   if (idPestana !== "sPlano") pantallaGrande(false);
+  if (idPestana === "sPlano" && !$("visor3d").src) $("bVer3d").click(); // carga bodega_3d.html la primera vez
   if (idPestana === "sDif") cargarDif();
 }
 
@@ -941,7 +964,7 @@ $("bVer3d").onclick = () => {
   $("plEscena").classList.toggle("en3d", ver3d);
   menuPlano(false);
   $("bVer3d").textContent = ver3d ? "🗺️ Ver plano 2D" : "🧊 Ver en 3D";
-  if (ver3d && !f.src) f.src = "bodega_3d.html?v=3";
+  if (ver3d && !f.src) f.src = "bodega_3d.html?v=4";
   if (!ver3d) { actualizarTransformSvg(); if (ubiActual) seleccionarUbicacionPlano(ubiActual); }
 };
 function menuPlano(on){
@@ -969,6 +992,7 @@ window.addEventListener("message", e => {
   if (e.data?.tipo === "mover") guardarPosicion(e.data.clave, e.data.x, e.data.y);
   if (e.data?.tipo === "listo") { al3d({ tipo: "grande", on: $("plEscena").classList.contains("grande") }); enviarProductos(); enviarPosiciones(); if (ubiActual) enviarAl3d(ubiActual); }
   if (e.data?.tipo === "ubi") seleccionarUbicacionPlano(e.data.codigo);
+  if (e.data?.tipo === "filtrarUbicacion") filtrarCatalogoPorUbicacion(e.data.ubicacion);
 });
 
 function filtrarEnPlano(){
@@ -1181,7 +1205,8 @@ new ResizeObserver(() => {
   r.setProperty("--hh", document.querySelector("header").offsetHeight + "px");
   r.setProperty("--nh", document.querySelector("nav").offsetHeight + "px");
 }).observe(document.querySelector("header"));
-$("fUbi").onchange = () => { tope = 50; pintar(); };
+$("fUbi").onchange = () => { ubiPlano = ""; tope = 50; pintar(); };
+$("bQuitaUbi").onclick = quitarFiltroUbiPlano;
 $("fOrden").onchange = () => {
   const partes = $("fOrden").value.split(":");
   orden = { k: partes.at(0), d: Number(partes.at(1)) };
