@@ -232,6 +232,9 @@ button:disabled{opacity:.5;cursor:wait}
 header #red+button.sec{margin-left:0}
 #aviso{position:fixed;left:12px;right:12px;bottom:16px;max-width:460px;margin:auto;background:#313c8e;color:#fff;border:2px solid #f18d1a;border-radius:10px;padding:12px;text-align:center;z-index:60}
 .mov{display:grid;gap:10px;max-width:460px}
+/* en 3D los productos salen en el panel del propio plano */
+#plEscena.en3d:not(.grande):not(.buscando) .plano-detalle{display:none}
+#plEscena.en3d:not(.grande):not(.buscando) .plano-grid{grid-template-columns:minmax(0,1fr)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
@@ -295,7 +298,7 @@ header #red+button.sec{margin-left:0}
           <input type="file" id="inSvg" accept=".svg" hidden>
           <span style="display:inline-block;background:var(--ac);color:#0c0c13;padding:10px 14px;border-radius:8px;font-size:14px;font-weight:600;white-space:nowrap">📂 Subir plano</span>
         </label>
-        <button class="sec" id="bNubeSvg" title="Recargar plano desde Supabase">☁️ Nube</button>
+        <button class="sec" id="bNubeSvg" title="Recargar el plano publicado">↻ Recargar</button>
       </div>
 
       <div class="ubi-pills-wrap">
@@ -381,7 +384,7 @@ header #red+button.sec{margin-left:0}
 const SUPABASE_URL = "https://pilozfeyqplsymydcxzx.supabase.co";
 const SUPABASE_KEY = "sb_publishable_h3PAaivncglPQRLIo1UStA_kDv1og6H";
 const STORAGE_BUCKET = "PRODUCTOS";
-const PLANO_ARCHIVO = "plano_bodega.svg.svg";
+const PLANO_ARCHIVO = "plano_bodega.svg";
 
 function deviceId(){
   let id = localStorage.getItem("device_id");
@@ -620,14 +623,6 @@ function coincideUbiPlano(ub){
   if (limpiaUbi(a) === limpiaUbi(b)) return true;
   return a.startsWith(b) && !/[A-Z0-9]/.test(a.charAt(b.length)); // zona completa: A4 → A4-02-01
 }
-function filtrarCatalogoPorUbicacion(ubi){
-  ubi = String(ubi ?? "").trim();
-  if (!ubi) return;
-  activarPestana("sCat");
-  $("q").value = ""; $("fUbi").value = "";
-  ubiPlano = ubi; tope = 50; pintar();
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
 function quitarFiltroUbiPlano(){ ubiPlano = ""; tope = 50; pintar(); }
 function pintar(){
   const t = norm($("q").value).split(/\s+/).filter(Boolean), u = $("fUbi").value;
@@ -672,25 +667,25 @@ function irAlPlano(ubi){
 }
 
 async function cargarPlanoDesdeNube(){
-  $("pEstado").textContent = "Descargando plano desde Supabase…";
+  $("pEstado").textContent = "Cargando plano…";
   try {
-    const url = `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${encodeURIComponent(PLANO_ARCHIVO)}?t=${Date.now()}`;
-    const res = await fetch(url);
+    const url = `${PLANO_ARCHIVO}?t=${Date.now()}`;
+    const res = await fetch(url, { cache: "no-store" });
     if (!res.ok) throw new Error("No se encontró el archivo en la nube");
     const texto = await res.text();
-    localStorage.removeItem("bodega_plano_svg");
+    localStorage.removeItem("bodega_plano_svg_v5");
     renderizarSvg(texto);
   } catch (e) {
-    $("pEstado").textContent = "No se pudo cargar desde la nube. Puedes subir un archivo manual.";
+    $("pEstado").textContent = "No se pudo cargar el plano. Puedes subir un archivo manual.";
     $("svgContenedor").innerHTML = `<p style="color:var(--mut);text-align:center;padding:20px">Haz clic en <b>"📂 Subir plano"</b> para cargar el archivo desde tu equipo.</p>`;
   }
 }
 
 async function cargarPlanoInicial(){
-  const local = localStorage.getItem("bodega_plano_svg");
+  const local = localStorage.getItem("bodega_plano_svg_v5");
   if (local) {
     renderizarSvg(local);
-    $("pEstado").textContent = "Mostrando plano local. Pulsa '☁️ Nube' para usar el de Supabase.";
+    $("pEstado").textContent = "Mostrando plano local. Pulsa '↻ Recargar' para usar el publicado.";
   } else {
     await cargarPlanoDesdeNube();
   }
@@ -972,7 +967,7 @@ $("bVer3d").onclick = () => {
   $("plEscena").classList.toggle("en3d", ver3d);
   menuPlano(false);
   $("bVer3d").textContent = ver3d ? "🗺️ Ver plano 2D" : "🧊 Ver en 3D";
-  if (ver3d && !f.src) f.src = "bodega_3d.html?v=4";
+  if (ver3d && !f.src) f.src = "bodega_3d.html?v=5";
   if (!ver3d) { actualizarTransformSvg(); if (ubiActual) seleccionarUbicacionPlano(ubiActual); }
 };
 function menuPlano(on){
@@ -1000,10 +995,10 @@ window.addEventListener("message", e => {
   if (e.data?.tipo === "mover") guardarPosicion(e.data.clave, e.data.x, e.data.y);
   if (e.data?.tipo === "listo") { al3d({ tipo: "grande", on: $("plEscena").classList.contains("grande") }); enviarProductos(); enviarPosiciones(); if (ubiActual) enviarAl3d(ubiActual); }
   if (e.data?.tipo === "ubi") seleccionarUbicacionPlano(e.data.codigo);
-  if (e.data?.tipo === "filtrarUbicacion") filtrarCatalogoPorUbicacion(e.data.ubicacion);
 });
 
 function filtrarEnPlano(){
+  $("plEscena").classList.toggle("buscando", !!$("pBusq").value.trim());
   const q = norm($("pBusq").value).trim();
   limpiarResaltadoSvg();
   if (!q) {
@@ -1229,7 +1224,7 @@ $("inSvg").onchange = e => {
   const reader = new FileReader();
   reader.onload = ev => {
     const contenido = ev.target.result;
-    try { localStorage.setItem("bodega_plano_svg", contenido); } catch(_) {}
+    try { localStorage.setItem("bodega_plano_svg_v5", contenido); } catch(_) {}
     renderizarSvg(contenido);
   };
   reader.readAsText(file);

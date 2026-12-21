@@ -33,7 +33,7 @@ body.compacto.menu #top{display:flex}
 body.compacto.grande #solo{display:contents}
 body.compacto #info{width:auto;max-width:min(300px,calc(100% - 16px));padding:7px 10px;box-sizing:border-box}
 body.compacto #mas{display:inline-block;margin-left:8px;padding:3px 9px;font-size:12px;vertical-align:middle}
-body.compacto #info:not(.abierto)>:is(#sub,#niv,#prod){display:none}
+body.compacto #info:not(.abierto):not(.lado)>:is(#sub,#niv,#prod){display:none}
 body.compacto #info.abierto{width:min(300px,calc(100% - 16px));max-height:60vh;overflow-y:auto}
 body.compacto.andando #info{max-width:calc(100% - 172px)}
 body.compacto.andando #info.abierto{bottom:118px;max-width:calc(100% - 16px);max-height:45vh}
@@ -53,6 +53,20 @@ body.compacto #pad button{background:#fffa}
 #alt button:disabled,#alt input:disabled{opacity:.45}
 #alt #aG{background:#22c55e;border-color:#16a34a;color:#fff}
 #altEst{margin-top:8px;font-size:12px;color:#4a5568}
+/* panel lateral de productos */
+#xl{display:none}
+body #info#info.lado{left:auto;right:8px;top:var(--pt,64px);bottom:8px;width:min(320px,74vw);max-width:none;max-height:none;overflow-y:auto;box-sizing:border-box;z-index:4}
+body.andando #info#info.lado{bottom:124px}
+#info.lado #xl{display:block;float:right;padding:3px 9px;margin-left:8px}
+#info.lado #mas{display:none}
+#info.lado #prod{max-height:none;overflow:visible}
+#info.lado #niv{max-height:22vh}
+#info.lado #prod button img{width:64px;height:64px}
+#prod button span{min-width:0;overflow-wrap:anywhere}
+#prod button b{display:block;font-size:13px}
+#prod button em{display:block;font-style:normal;font-weight:700;margin-top:2px}
+body.compacto #top{z-index:5}
+body.lado #alt{right:auto;left:8px}
 </style></head><body>
 <button id="mb" aria-label="Menú" aria-expanded="false">☰</button>
 <div id="top"><input id="q" list="codes" placeholder="Buscar ubicación, ej. A4-E2-S1-ENT3"><datalist id="codes"></datalist>
@@ -63,7 +77,7 @@ body.compacto #pad button{background:#fffa}
 <div class="fila"><input id="aS" type="range" min="-100" max="300" step="1" value="0" disabled><input id="aN" type="number" min="-100" max="300" step="1" value="0" disabled><span>cm</span></div>
 <div class="fila"><button id="aM" disabled>▼ 5 cm</button><button id="aP" disabled>▲ 5 cm</button><button id="aG" disabled>💾 Guardar</button><button id="aR" disabled>↺ Restablecer</button></div>
 <div id="altEst">Los cambios se ven al instante. Pulsa Guardar para conservarlos; Restablecer vuelve a la altura original.</div></div>
-<div id="info"><b id="tit">Toca un estante</b><button id="mas" aria-expanded="false">Ver ▴</button><div id="sub">Arrastra para girar · rueda o pellizco para acercar · clic derecho o dos dedos para mover.</div><div id="niv"></div><div id="prod"></div></div>
+<div id="info"><button id="xl" aria-label="Cerrar panel">✕</button><b id="tit">Toca un estante</b><button id="mas" aria-expanded="false">Ver ▴</button><div id="sub">Arrastra para girar · rueda o pellizco para acercar · clic derecho o dos dedos para mover.</div><div id="niv"></div><div id="prod"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
@@ -260,8 +274,8 @@ for(const k in ZONAS){const z=ZONAS[k],[x,y,w,h]=z.b;
  const t=new THREE.Mesh(new THREE.PlaneGeometry(w*K,h*K),new THREE.MeshBasicMaterial({visible:false}));
  t.rotation.x=-Math.PI/2;t.position.set(X(x+w/2),.01,Z(y+h/2));t.userData={zona:k};S.add(t);z.t=t}
 function piso(k){for(const i in ZONAS)ZONAS[i].m.visible=i===k;document.querySelectorAll('#zonas button').forEach(b=>b.classList.toggle('on',b.dataset.z===k))}
-function limpiar(){listar();pintar(sel,false);sel=[];marca.visible=false;piso();$('niv').innerHTML=''}
-function elegirZona(k,fly,deFuera){const z=ZONAS[k];limpiar();piso(k);actual=k;if(PROD.has(k))listar(PROD.get(k));
+function limpiar(){zonaSel=null;listar();pintar(sel,false);sel=[];marca.visible=false;piso();$('niv').innerHTML=''}
+function elegirZona(k,fly,deFuera){const z=ZONAS[k];limpiar();piso(k);actual=k;zonaSel=k;listar(deZona(k));
  $('tit').textContent=z.n;$('sub').textContent='Zona iluminada en el piso';
  if(!deFuera&&window.parent!==window)parent.postMessage({tipo:'ubi',codigo:z.n},'*');
  if(fly&&andando){[px,py,rumbo]={A1HSE:[229,776.83,0],A2:[660,330,Math.PI/2],A3:[893,240,Math.PI],A4:[1220,855.49,0]}[k];mira=-.08;ponerCamara();return}
@@ -270,7 +284,7 @@ function elegirZona(k,fly,deFuera){const z=ZONAS[k];limpiar();piso(k);actual=k;i
 const marca=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:'#12d65a',transparent:true,opacity:.55,depthTest:false}));
 marca.renderOrder=4;marca.visible=false;S.add(marca);
 function marcar(list){const b=new THREE.Box3();for(const e of list)b.expandByObject(e.g||e.m);b.getSize(marca.scale);b.getCenter(marca.position);marca.scale.addScalar(.05);marca.visible=true}
-let sel=[],actual='';const $=i=>document.getElementById(i);
+let sel=[],actual='',zonaSel=null;const $=i=>document.getElementById(i);
 function pintar(list,on){for(const e of list){if(e.g){e.m.color.set(on?'#22c55e':e.col);e.m.emissive.set(on?'#0f5c2c':'#000')}else e.m.material=mat(on?'#22c55e':e.col)}}
 function volar(x,y,z,r=9){if(andando)return irA(x,y,z);const d=C.position.clone().sub(O.target).setLength(r);if(d.y<r*.7)d.y=r*.7;O.target.set(x,y,z);C.position.set(x,y,z).add(d);O.update()}
 function elegir(r,i,fly,deFuera){altDe({r});pintar(sel,false);const l=r.lv[i];const cod=l.code||r.name;actual=cod.replace(/[-_\s]/g,'');
@@ -461,17 +475,25 @@ addEventListener('message',e=>{if(e.source!==parent)return;const d=e.data||{};
  if(d.tipo==='posiciones'){POS=d.mapa;compartido=d.compartido;if(PROD.size)crearTodas();aviso()}
  if(d.tipo==='guardado'){compartido=d.compartido;aviso()}});
 function mostrar(r,i){selActual={r,i};const lista=de(r,i);listar(lista);marca.material.opacity=.2;return lista.length>0}
-function listar(lista){const caja=$('prod');caja.innerHTML='';document.body.classList.toggle('conprod',!!lista?.length);if(!lista)return;
- if(!lista.length){caja.textContent=PROD.size?'Sin productos registrados en esta ubicación.':'';return}
+// productos de toda una zona (A2 no incluye las ubicaciones independientes, igual que la app)
+function deZona(k){const indep=/^(TORNILLERO|A2MOSTRADOR|A2ESTANTEPL)/;
+ return[...PROD].filter(([u])=>!indep.test(u)&&(u.startsWith(k)||(k==='A1HSE'&&u==='A1'))).flatMap(([,v])=>v)}
+function listar(lista){const caja=$('prod'),ficha=$('info');caja.innerHTML='';document.body.classList.toggle('conprod',!!lista?.length);
+ ficha.classList.toggle('lado',!!lista);document.body.classList.toggle('lado',!!lista);if(!lista)return;
+ ficha.style.setProperty('--pt',(document.body.classList.contains('compacto')?56:$('top').getBoundingClientRect().bottom+8)+'px');ficha.scrollTop=0;
+ if(!lista.length){caja.textContent='Sin productos registrados en esta ubicación.';return}
  caja.append(lista.length+' producto(s)');
- for(const p of lista){const b=document.createElement('button');b.append(foto(p),p.c+' · '+p.d);b.onclick=()=>detalle(p);caja.append(b)}}
+ for(const p of lista){const b=document.createElement('button'),t=document.createElement('span');
+  for(const [tag,v] of [['b',p.c],['span',p.d],['em','Cantidad: '+(p.q??'')+' '+(p.un||'')]]){const x=document.createElement(tag);x.textContent=v;t.append(x)}
+  b.append(foto(p),t);b.onclick=()=>detalle(p);caja.append(b)}}
+$('xl').onclick=()=>{limpiar();actual='';selActual=null;$('tit').textContent='Toca un estante';$('sub').textContent=''};
 function foto(p){const img=new Image();img.alt='';img.loading='lazy';img.onerror=()=>img.remove();if(p.f)img.src=p.f;return img}
 function detalle(p){const caja=$('prod');caja.querySelector('.det')?.remove();const d=document.createElement('div');d.className='det';
  for(const t of [p.c,p.d,'Cantidad: '+(p.q??'')+' '+(p.un||'')]){const l=document.createElement('div');l.textContent=t;d.append(l)}
- d.prepend(foto(p));caja.prepend(d);caja.scrollTop=0}
+ d.prepend(foto(p));caja.prepend(d);$('info').scrollTop=0}
 if(window.parent!==window)addEventListener('message',e=>{if(e.source!==parent||e.data?.tipo!=='productos')return;
  PROD=new Map();for(const p of e.data.lista){const k=norma(p.u);if(!PROD.has(k))PROD.set(k,[]);PROD.get(k).push(p)}
- crearTodas();if(selActual&&marca.visible)mostrar(selActual.r,selActual.i)});
+ crearTodas();if(zonaSel)listar(deZona(zonaSel));else if(selActual&&marca.visible)mostrar(selActual.r,selActual.i)});
 for(const r of D.racks)for(const l of r.lv)if(l.code){const o=document.createElement('option');o.value=l.code;$('codes').append(o)}
 for(const k in ZONAS){const o=document.createElement('option');o.value=ZONAS[k].n;$('codes').append(o);
  const b=document.createElement('button');b.textContent=ZONAS[k].n;b.dataset.z=k;b.onclick=()=>elegirZona(k,true);$('zonas').append(b)}
@@ -569,21 +591,4 @@ $('asal').onclick=()=>parent.postMessage({tipo:'app',accion:'salir'},'*');
 addEventListener('message',e=>{if(e.source!==parent||e.data?.tipo!=='grande'||grande===e.data.on)return;grande=e.data.on;compactar()});
 chico.addEventListener('change',compactar);compactar();
 vista(false);(function loop(ms=0){const dt=Math.min(.05,(ms-ultimo)/1000);ultimo=ms;andando?caminar(Math.max(0,dt)):O.update();R.render(S,C);requestAnimationFrame(loop)})();
-// ---- Enviar ubicación seleccionada a la app (filtra el Catálogo) ----
-(function(){
-  if (window.parent === window) return; // solo si está dentro del iframe
-  const enviar = ubicacion => window.parent.postMessage({ tipo: 'filtrarUbicacion', ubicacion }, '*');
-
-  const _zona = elegirZona;
-  elegirZona = function(k, fly, deFuera){
-    _zona.apply(this, arguments);
-    if (!deFuera) enviar(ZONAS[k].n);          // "A1 HSE", "A2", "A3", "A4"
-  };
-
-  const _elegir = elegir;
-  elegir = function(r, i, fly, deFuera){
-    _elegir.apply(this, arguments);
-    if (!deFuera) { const l = r.lv[i]; enviar(l.code || r.name); } // "A4-02-01", "PATIO"…
-  };
-})();
 </script></body></html>

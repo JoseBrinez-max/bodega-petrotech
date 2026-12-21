@@ -1,10 +1,10 @@
 // Cambia VERSION cada vez que publiques cambios
-const VERSION = "bodega-v4";
+const VERSION = "bodega-v5";
 const FOTOS = "bodega-fotos";
 const STORAGE = "https://pilozfeyqplsymydcxzx.supabase.co/storage/v1/object/public/PRODUCTOS/";
-const PLANO = STORAGE + "plano_bodega.svg.svg";
-const BASE = ["./", "index.html", "manifest.json", "supabase.js", "logo.png", "icon-192.png", "icon-512.png"];
-const EXTRAS = ["bodega_3d.html", PLANO,
+const PLANO = new URL("plano_bodega.svg", self.location).href;
+const BASE = ["./", "index.html", "manifest.json", "supabase.js", "logo.png", "icon-192.png", "icon-512.png", "bodega_3d.html", "plano_bodega.svg"];
+const EXTRAS = [
   "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
   "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"];
@@ -21,7 +21,7 @@ self.addEventListener("activate", e => e.waitUntil((async () => {
   await self.clients.claim();
 })()));
 
-// Plano: primero la nube (máx. 6 s), si no la copia
+// Plano: primero el publicado (máx. 6 s), si no la copia
 async function plano(req){
   const c = await caches.open(VERSION);
   try {
