@@ -455,10 +455,12 @@ function conVersion(url){
   const pre = `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/`;
   if (!url.startsWith(pre)) return url;
   const limpia = url.split("?")[0];
-  let nombre = limpia.slice(pre.length);
-  try { nombre = decodeURIComponent(nombre); } catch(_) {}
-  const v = verFotos[nombre];
-  return v ? `${limpia}?v=${encodeURIComponent(v)}` : url;
+  const orig = limpia.slice(pre.length);
+  const min = orig.toLowerCase();
+  const may = orig.toUpperCase();
+  const nombreReal = verFotos[orig] ? orig : (verFotos[min] ? min : (verFotos[may] ? may : min));
+  const ver = verFotos[nombreReal] || "3d";
+  return `${pre}${nombreReal}?v=${ver}`;
 }
 
 let pidiendoFotos = false;
