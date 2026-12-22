@@ -1,5 +1,5 @@
 // Cambia VERSION cada vez que publiques cambios
-const VERSION = "bodega-v11";
+const VERSION = "bodega-v13";
 const FOTOS = "bodega-fotos-2"; // nombre nuevo: borra las fotos viejas guardadas
 const STORAGE = "https://pilozfeyqplsymydcxzx.supabase.co/storage/v1/object/public/PRODUCTOS/";
 const MANUALES = "https://pilozfeyqplsymydcxzx.supabase.co/storage/v1/object/public/MANUALES/";
