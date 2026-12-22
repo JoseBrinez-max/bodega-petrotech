@@ -487,7 +487,7 @@ function listar(lista){const caja=$('prod'),ficha=$('info');caja.innerHTML='';do
   for(const [tag,v] of [['b',p.c],['span',p.d],['em','Cantidad: '+(p.q??'')+' '+(p.un||'')]]){const x=document.createElement(tag);x.textContent=v;t.append(x)}
   b.append(foto(p),t);b.onclick=()=>detalle(p);caja.append(b)}}
 $('xl').onclick=()=>{limpiar();actual='';selActual=null;$('tit').textContent='Toca un estante';$('sub').textContent=''};
-function foto(p){const img=new Image();img.alt='';img.loading='lazy';img.onerror=()=>img.remove();if(p.f)img.src=p.f;return img}
+function foto(p){const img=new Image();img.alt='';img.loading='lazy';img.onerror=()=>{if(!img.dataset.m){img.dataset.m=1;img.src=img.src.replace(/\/([^\/?]+)(\?|$)/,(_,n,q)=>'/'+(n===n.toLowerCase()?n.toUpperCase():n.toLowerCase())+q);}else img.remove();};if(p.f)img.src=p.f;return img}
 function detalle(p){const caja=$('prod');caja.querySelector('.det')?.remove();const d=document.createElement('div');d.className='det';
  for(const t of [p.c,p.d,'Cantidad: '+(p.q??'')+' '+(p.un||'')]){const l=document.createElement('div');l.textContent=t;d.append(l)}
  d.prepend(foto(p));caja.prepend(d);$('info').scrollTop=0}
