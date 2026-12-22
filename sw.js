@@ -1,10 +1,10 @@
 // Cambia VERSION cada vez que publiques cambios
-const VERSION = "bodega-v7";
+const VERSION = "bodega-v9";
 const FOTOS = "bodega-fotos-2"; // nombre nuevo: borra las fotos viejas guardadas
 const STORAGE = "https://pilozfeyqplsymydcxzx.supabase.co/storage/v1/object/public/PRODUCTOS/";
 const MANUALES = "https://pilozfeyqplsymydcxzx.supabase.co/storage/v1/object/public/MANUALES/";
 const PLANO = new URL("plano_bodega.svg", self.location).href;
-const BASE = ["./", "index.html", "manifest.json", "supabase.js", "logo.png", "icon-192.png", "icon-512.png", "bodega_3d.html", "plano_bodega.svg"];
+const BASE = ["./", "index.html", "manifest.json", "supabase.js", "logo.png", "icon-192.png", "icon-512.png", "bodega_3d.html"];
 const EXTRAS = [
   "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
@@ -13,7 +13,7 @@ const EXTRAS = [
 self.addEventListener("install", e => e.waitUntil((async () => {
   const c = await caches.open(VERSION);
   await c.addAll(BASE.map(u => new Request(u, { cache: "reload" })));
-  await Promise.allSettled(EXTRAS.map(u => c.add(u)));
+  await Promise.allSettled([PLANO, ...EXTRAS].map(u => c.add(u))); // opcionales: si uno falta, la instalación sigue
   await self.skipWaiting();
 })()));
 
@@ -45,12 +45,13 @@ async function foto(req){
     const r = await fetch(req.url, { mode: "cors", cache: "no-cache", signal: ctl.signal });
     clearTimeout(id);
     if (!r.ok) throw new Error(r.status);
+    await c.delete(req.url, { ignoreSearch: true }); // borra versiones viejas de la misma foto
     await c.put(req.url, r.clone());
     const k = await c.keys();
     if (k.length > 500) await c.delete(k[0]);
     return r;
   } catch (err) {
-    return (await c.match(req.url)) || Response.error();
+    return (await c.match(req.url)) || (await c.match(req.url, { ignoreSearch: true })) || Response.error();
   }
 }
 

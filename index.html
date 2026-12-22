@@ -448,7 +448,56 @@ const fecha = f => f ? new Date(f).toLocaleString("es-CO", { dateStyle: "short",
 let datos = [], conteos = [], filasC = [], tope = 50, orden = { k: "codigo", d: 1 };
 let pz = { scale: 1, x: 0, y: 0, dragging: false, moved: false, startX: 0, startY: 0, pinchDist: 0, pinchScale: 1 };
 
+// ---- Versión de cada foto: cambia sola al usar "Replace file" en Supabase ----
+let verFotos = {}, avisoFotos = false;
+try { verFotos = JSON.parse(localStorage.getItem("bodega_fotos_ver")) || {}; } catch(_) {}
+function conVersion(url){
+  const pre = `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/`;
+  if (!url.startsWith(pre)) return url;
+  const limpia = url.split("?")[0];
+  let nombre = limpia.slice(pre.length);
+  try { nombre = decodeURIComponent(nombre); } catch(_) {}
+  const v = verFotos[nombre];
+  return v ? `${limpia}?v=${encodeURIComponent(v)}` : url;
+}
+
+let pidiendoFotos = false;
+async function actualizarFotos(){
+  if (pidiendoFotos || !usuario || !navigator.onLine) return;
+  pidiendoFotos = true;
+  try {
+    const nuevas = {};
+    async function leer(carpeta){
+      for (let d = 0; ; d += 1000) {
+        const { data, error } = await sb.storage.from(STORAGE_BUCKET).list(carpeta, { limit: 1000, offset: d, sortBy: { column: "name", order: "asc" } });
+        if (error) throw error;
+        for (const f of data) {
+          const ruta = carpeta ? carpeta + "/" + f.name : f.name;
+          if (f.id) nuevas[ruta] = f.updated_at || f.created_at;
+          else await leer(ruta);
+        }
+        if (data.length < 1000) return;
+      }
+    }
+    await leer("");
+    if (!Object.keys(nuevas).length) {
+      // sin permiso de lectura, Supabase devuelve la lista vacía
+      if (!avisoFotos) avisar("No se pudo leer la lista de fotos en Supabase: falta el permiso del bucket " + STORAGE_BUCKET + ".");
+      avisoFotos = true;
+      return;
+    }
+    const cambio = JSON.stringify(nuevas) !== JSON.stringify(verFotos);
+    verFotos = nuevas;
+    try { localStorage.setItem("bodega_fotos_ver", JSON.stringify(nuevas)); } catch(_) {}
+    if (cambio && datos.length) { pintar(); enviarProductos(); }
+  } catch (e) { console.warn("Fotos:", e.message); }
+  finally { pidiendoFotos = false; }
+}
+
 function urlFoto(r){
+  return conVersion(urlBaseFoto(r));
+}
+function urlBaseFoto(r){
   const val = r.foto || r.imagen || r.imagen_url || r.url_foto;
   if (val) {
     if (String(val).startsWith("http")) return val;
@@ -462,7 +511,7 @@ function urlFoto(r){
 
 // Si la foto no carga, prueba el nombre en minúsculas o mayúsculas y en .jpg o .png
 function otraFoto(img, vacio){
-  const u = img.dataset.original || (img.dataset.original = img.getAttribute("src"));
+  const u = img.dataset.original || (img.dataset.original = img.getAttribute("src").split("?")[0]);
   const corte = u.lastIndexOf("/") + 1, base = u.slice(0, corte), nombre = u.slice(corte).replace(/\.(jpe?g|png)$/i, "");
   const opciones = [];
   for (const ext of [".jpg", ".png", ".JPG", ".PNG"])
@@ -471,8 +520,8 @@ function otraFoto(img, vacio){
   const i = Number(img.dataset.intento || 0);
   if (i < opciones.length) {
     img.dataset.intento = i + 1;
-    img.src = opciones[i];
-    img.parentElement.dataset.src = opciones[i];
+    img.src = conVersion(opciones[i]);
+    img.parentElement.dataset.src = img.getAttribute("src");
   } else {
     img.parentElement.outerHTML = '<div class="thumb">' + vacio + '</div>';
   }
@@ -658,6 +707,7 @@ async function cargar(){
 
   $("codigos").innerHTML = [...new Set(datos.map(r => r.codigo))].map(c => `<option value="${esc(c)}">`).join("");
   tope = 50; pintar();
+  actualizarFotos();
 }
 // filtro por ubicación/zona venido del plano 3D (ej. "A4-02-01", "A4", "PATIO")
 let ubiPlano = "";
@@ -1347,6 +1397,8 @@ $("red").onclick = async () => {
 };
 window.addEventListener("online", async () => { await pintarRed(); await sincronizar(); if (usuario) cargar(); });
 window.addEventListener("offline", pintarRed);
+// al volver a la app, revisa si se reemplazó alguna foto
+document.addEventListener("visibilitychange", () => { if (!document.hidden) actualizarFotos(); });
 // reintento por señal débil (no siempre se dispara "online")
 setInterval(() => { if (usuario) sincronizar(); }, 60000);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
