@@ -1,9 +1,10 @@
 // Cambia VERSION cada vez que publiques cambios
-const VERSION = "bodega-v9";
+const VERSION = "bodega-v10";
 const FOTOS = "bodega-fotos-2"; // nombre nuevo: borra las fotos viejas guardadas
 const STORAGE = "https://pilozfeyqplsymydcxzx.supabase.co/storage/v1/object/public/PRODUCTOS/";
 const MANUALES = "https://pilozfeyqplsymydcxzx.supabase.co/storage/v1/object/public/MANUALES/";
 const PLANO = new URL("plano_bodega.svg", self.location).href;
+const PLANO2 = new URL("plano_bodega_svg.svg", self.location).href;
 const BASE = ["./", "index.html", "manifest.json", "supabase.js", "logo.png", "icon-192.png", "icon-512.png", "bodega_3d.html"];
 const EXTRAS = [
   "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",
@@ -22,44 +23,53 @@ self.addEventListener("activate", e => e.waitUntil((async () => {
   await self.clients.claim();
 })()));
 
-// Plano: primero el publicado (máx. 6 s), si no la copia
-async function plano(req){
+// Plano: copia inmediata y actualización por detrás; con ?t= (Recargar), primero la red (máx. 6 s)
+async function plano(e){
+  const req = e.request, clave = req.url.split("?")[0];
   const c = await caches.open(VERSION);
-  try {
+  const copia = await c.match(clave);
+  const red = (async () => {
     const ctl = new AbortController(), id = setTimeout(() => ctl.abort(), 6000);
-    const r = await fetch(req.url, { signal: ctl.signal, cache: "no-store" });
-    clearTimeout(id);
-    if (!r.ok) throw new Error(r.status);
-    await c.put(PLANO, r.clone());
-    return r;
-  } catch (err) {
-    return (await c.match(PLANO)) || Response.error();
-  }
+    try {
+      const r = await fetch(req.url, { signal: ctl.signal, cache: "no-cache" });
+      if (r.ok) await c.put(clave, r.clone());
+      return r;
+    } finally { clearTimeout(id); }
+  })();
+  if (copia && !req.url.includes("?")) { e.waitUntil(red.catch(() => {})); return copia; }
+  try { const r = await red; return r.ok ? r : (copia || r); }
+  catch (err) { return copia || Response.error(); }
 }
 
-// Fotos: primero la red (revisa si cambió, máx. 4 s); sin señal o lenta, la copia guardada
+// Fotos: Cache-First (la URL cambia con ?v= cuando se reemplaza una foto)
+const enCurso = new Map(); // evita pedir dos veces la misma foto a la vez
 async function foto(req){
   const c = await caches.open(FOTOS);
-  try {
-    const ctl = new AbortController(), id = setTimeout(() => ctl.abort(), 4000);
-    const r = await fetch(req.url, { mode: "cors", cache: "no-cache", signal: ctl.signal });
-    clearTimeout(id);
-    if (!r.ok) throw new Error(r.status);
-    await c.delete(req.url, { ignoreSearch: true }); // borra versiones viejas de la misma foto
-    await c.put(req.url, r.clone());
-    const k = await c.keys();
-    if (k.length > 500) await c.delete(k[0]);
-    return r;
-  } catch (err) {
-    return (await c.match(req.url)) || (await c.match(req.url, { ignoreSearch: true })) || Response.error();
+  const guardada = await c.match(req.url);
+  if (guardada) return guardada;
+  let p = enCurso.get(req.url);
+  if (!p) {
+    p = (async () => {
+      const r = await fetch(req.url, { mode: "cors" });
+      if (r.ok) {
+        await c.delete(req.url, { ignoreSearch: true }); // borra versiones viejas de la misma foto
+        await c.put(req.url, r.clone());
+        const k = await c.keys();
+        if (k.length > 1500) await c.delete(k[0]);
+      }
+      return r;
+    })().finally(() => enCurso.delete(req.url));
+    enCurso.set(req.url, p);
   }
+  try { return (await p).clone(); }
+  catch (err) { return (await c.match(req.url, { ignoreSearch: true })) || Response.error(); }
 }
 
 self.addEventListener("fetch", e => {
   const req = e.request, url = req.url;
   if (req.method !== "GET") return;
   if (url.startsWith(MANUALES)) return; // manuales y fichas (PDF): siempre a la red, nunca de la copia
-  if (url.split("?")[0] === PLANO) return e.respondWith(plano(req));
+  if ([PLANO, PLANO2].includes(url.split("?")[0])) return e.respondWith(plano(e));
   if (url.startsWith(STORAGE)) return e.respondWith(foto(req));
   const propio = new URL(url).origin === location.origin;
   if (!propio && !EXTRAS.includes(url)) return; // datos y sesión de Supabase van directo
