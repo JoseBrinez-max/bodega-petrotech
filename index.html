@@ -109,10 +109,6 @@ button.thumb:hover,button.thumb:focus-visible{border-color:var(--ac);outline:non
 .item-card:last-child{border-bottom:0}
 .item-card .thumb{width:64px;height:64px}
 
-#visor{position:fixed;inset:0;background:#0c0c13cc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;z-index:50;cursor:zoom-out}
-#visor img{max-width:min(92vw,900px);max-height:80vh;border-radius:10px;background:#ffffff;box-shadow:0 10px 40px #0c0c1388}
-#visor p{color:#ffffff;margin:0;text-align:center;font-size:14px}
-#visor button{position:absolute;top:14px;right:14px;background:#ffffff22;font-size:20px;line-height:1;padding:8px 12px}
 
 @media (max-width:820px){
  .bar-cat,.plano-bar,.plano-grid{grid-template-columns:1fr}
@@ -419,11 +415,6 @@ header #red+button.sec{margin-left:0}
     <div class="fila"><button type="button" class="sec" id="docCancelar">Cancelar</button><button type="button" id="docGuardar">Guardar</button></div>
   </div>
 </div>
-<div id="visor" hidden role="dialog" aria-modal="true" aria-label="Foto del producto">
-  <button type="button" aria-label="Cerrar">✕</button>
-  <img alt="">
-  <p></p>
-</div>
 <script src="supabase.js"></script>
 <script>
 const SUPABASE_URL = "https://pilozfeyqplsymydcxzx.supabase.co";
@@ -555,14 +546,74 @@ function miniatura(r){
   return `<button type="button" class="thumb" data-src="${esc(u)}" data-cap="${esc(r.codigo + ' — ' + r.descripcion)}" title="Clic para ampliar foto"><img src="${esc(u)}" ${cors(u)} loading="lazy" decoding="async" alt="" onerror="otraFoto(this, '${svgDef.replace(/"/g,'&quot;')}')"></button>`;
 }
 
-function verFoto(b){
-  const im = $("visor").querySelector("img");
-  if (b.dataset.src.startsWith(PRE_FOTOS)) im.crossOrigin = "anonymous"; else im.removeAttribute("crossorigin");
-  im.src = b.dataset.src;
-  $("visor").querySelector("p").textContent = b.dataset.cap;
-  $("visor").hidden = false;
-}
-function cerrarFoto(){ $("visor").hidden = true; $("visor").querySelector("img").src = ""; }
+// ---- Visor de fotos con zoom (1x a 5x) ----
+const visorZoom = (() => {
+  const css = document.createElement("style");
+  css.textContent = "#zv{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0c0c13f2;overflow:hidden}#zv::backdrop{background:#0c0c13}#zv .zs{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;touch-action:none;overflow:hidden}#zv img{max-width:92%;max-height:80%;background:#fff;border-radius:8px;cursor:grab;user-select:none;-webkit-user-drag:none;will-change:transform}#zv .zb{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;display:flex;gap:8px}#zv button{font:600 16px system-ui;min-width:44px;height:44px;padding:0 12px;border:0;border-radius:10px;background:#ffffff2b;color:#fff;cursor:pointer}#zv p{position:absolute;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));margin:0;text-align:center;color:#fff;font:14px system-ui;pointer-events:none;text-shadow:0 1px 4px #000}";
+  document.head.append(css);
+  const d = document.createElement("dialog");
+  d.id = "zv"; d.setAttribute("aria-label", "Foto del producto");
+  d.innerHTML = '<div class="zs"><img alt="" draggable="false"></div><div class="zb"><button type="button" title="Restablecer zoom">1x</button><button type="button" title="Cerrar" aria-label="Cerrar">✕</button></div><p></p>';
+  document.body.append(d);
+  const area = d.querySelector(".zs"), img = d.querySelector("img"), pie = d.querySelector("p");
+  const [b1, bx] = d.querySelectorAll("button"), dedos = new Map();
+  let s = 1, x = 0, y = 0, movido = false, fuera = false, recorrido = 0;
+  function aplicar(suave){
+    const mx = img.offsetWidth * s / 2, my = img.offsetHeight * s / 2;
+    x = s === 1 ? 0 : Math.max(-mx, Math.min(mx, x));
+    y = s === 1 ? 0 : Math.max(-my, Math.min(my, y));
+    img.style.transition = suave ? "transform .12s ease-out" : "none";
+    img.style.transform = `translate(${x}px,${y}px) scale(${s})`;
+    b1.textContent = s === 1 ? "1x" : s.toFixed(1) + "x → 1x";
+  }
+  // acerca manteniendo fijo el punto (cx, cy) de la pantalla
+  function zoom(nuevo, cx, cy, suave){
+    const r = area.getBoundingClientRect(), px = cx - r.left - r.width / 2, py = cy - r.top - r.height / 2;
+    nuevo = Math.max(1, Math.min(5, nuevo));
+    x = px - (px - x) * nuevo / s; y = py - (py - y) * nuevo / s; s = nuevo;
+    aplicar(suave);
+  }
+  const reset = () => { s = 1; x = y = 0; aplicar(true); };
+  area.addEventListener("wheel", e => {
+    e.preventDefault();
+    zoom(s * Math.exp(-e.deltaY * (e.deltaMode ? 16 : 1) * 0.0018), e.clientX, e.clientY, true);
+  }, { passive: false });
+  area.addEventListener("pointerdown", e => {
+    if (e.button) return;
+    e.preventDefault();
+    if (!dedos.size) { movido = false; recorrido = 0; fuera = e.target !== img; }
+    else movido = true;
+    dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    area.setPointerCapture(e.pointerId);
+  });
+  area.addEventListener("pointermove", e => {
+    const a = dedos.get(e.pointerId);
+    if (!a) return;
+    const n = { x: e.clientX, y: e.clientY };
+    recorrido += Math.hypot(n.x - a.x, n.y - a.y);
+    if (recorrido > 6) movido = true;
+    if (dedos.size === 1) { if (s > 1) { x += n.x - a.x; y += n.y - a.y; aplicar(); } }
+    else if (dedos.size === 2) {
+      const o = [...dedos].find(([id]) => id !== e.pointerId)[1];
+      const antes = Math.hypot(a.x - o.x, a.y - o.y), ahora = Math.hypot(n.x - o.x, n.y - o.y);
+      x += (n.x - a.x) / 2; y += (n.y - a.y) / 2;
+      if (antes) zoom(s * ahora / antes, (n.x + o.x) / 2, (n.y + o.y) / 2);
+    }
+    dedos.set(e.pointerId, n);
+  });
+  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) area.addEventListener(ev, e => dedos.delete(e.pointerId));
+  area.addEventListener("click", () => { if (fuera && !movido) d.close(); });
+  b1.onclick = reset;
+  bx.onclick = () => d.close();
+  d.addEventListener("close", () => { dedos.clear(); img.removeAttribute("src"); });
+  return (src, cap) => {
+    if (src.includes(".supabase.co/")) img.crossOrigin = "anonymous"; else img.removeAttribute("crossorigin");
+    img.src = src; pie.textContent = cap || "";
+    reset();
+    if (!d.open) d.showModal();
+  };
+})();
+const verFoto = b => visorZoom(b.dataset.src, b.dataset.cap);
 
 function vista(ok){
   $("vLogin").hidden = ok;
@@ -1103,7 +1154,7 @@ $("bVer3d").onclick = () => {
   $("plEscena").classList.toggle("en3d", ver3d);
   menuPlano(false);
   $("bVer3d").textContent = ver3d ? "🗺️ Ver plano 2D" : "🧊 Ver en 3D";
-  if (ver3d && !f.src) f.src = "bodega_3d.html?v=6";
+  if (ver3d && !f.src) f.src = "bodega_3d.html?v=7";
   if (!ver3d) { actualizarTransformSvg(); if (ubiActual) seleccionarUbicacionPlano(ubiActual); }
 };
 function menuPlano(on){
@@ -1121,9 +1172,10 @@ function pantallaGrande(on){
   requestAnimationFrame(actualizarTransformSvg);
 }
 $("bGrande").onclick = () => pantallaGrande(!$("plEscena").classList.contains("grande"));
-document.addEventListener("keydown", e => { if (e.key === "Escape" && $("visor").hidden) pantallaGrande(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) pantallaGrande(false); });
 window.addEventListener("message", e => {
   if (e.source !== $("visor3d").contentWindow) return;
+  if (e.data?.tipo === "foto") return visorZoom(String(e.data.src), e.data.cap);
   if (e.data?.tipo === "app") {
     if (e.data.accion === "salir") pantallaGrande(false);
     if (e.data.accion === "2d" && !$("visor3d").hidden) $("bVer3d").click();
@@ -1429,8 +1481,6 @@ $("pListaItems").onclick = e => {
   if (card && card.dataset.ubi) seleccionarUbicacionPlano(card.dataset.ubi);
 };
 
-$("visor").onclick = cerrarFoto;
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("visor").hidden) cerrarFoto(); });
 $("soloDif").onchange = pintarDif;
 $("bMov").onclick = registrarMov;
 $("mCod").onchange = () => {
