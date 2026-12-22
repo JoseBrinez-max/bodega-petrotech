@@ -1,7 +1,8 @@
 // Cambia VERSION cada vez que publiques cambios
-const VERSION = "bodega-v5";
+const VERSION = "bodega-v6";
 const FOTOS = "bodega-fotos";
 const STORAGE = "https://pilozfeyqplsymydcxzx.supabase.co/storage/v1/object/public/PRODUCTOS/";
+const MANUALES = "https://pilozfeyqplsymydcxzx.supabase.co/storage/v1/object/public/MANUALES/";
 const PLANO = new URL("plano_bodega.svg", self.location).href;
 const BASE = ["./", "index.html", "manifest.json", "supabase.js", "logo.png", "icon-192.png", "icon-512.png", "bodega_3d.html", "plano_bodega.svg"];
 const EXTRAS = [
@@ -53,6 +54,7 @@ async function foto(req){
 self.addEventListener("fetch", e => {
   const req = e.request, url = req.url;
   if (req.method !== "GET") return;
+  if (url.startsWith(MANUALES)) return; // manuales y fichas (PDF): siempre a la red, nunca de la copia
   if (url.split("?")[0] === PLANO) return e.respondWith(plano(req));
   if (url.startsWith(STORAGE)) return e.respondWith(foto(req));
   const propio = new URL(url).origin === location.origin;

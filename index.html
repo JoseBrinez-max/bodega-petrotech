@@ -235,6 +235,25 @@ header #red+button.sec{margin-left:0}
 /* en 3D los productos salen en el panel del propio plano */
 #plEscena.en3d:not(.grande):not(.buscando) .plano-detalle{display:none}
 #plEscena.en3d:not(.grande):not(.buscando) .plano-grid{grid-template-columns:minmax(0,1fr)}
+/* === MANUALES / FICHAS === */
+.bar-doc{display:grid;grid-template-columns:1fr auto;gap:10px;position:sticky;top:calc(var(--hh) + var(--nh));z-index:18;background:var(--bg);padding:10px 0 12px;border-bottom:1px solid var(--br)}
+.doc-filtros{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+.doc-ico{height:84px;border-radius:8px;background:var(--az);color:#ffffff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;letter-spacing:1px;margin-bottom:10px;border-bottom:4px solid var(--ac)}
+.doc-file{color:var(--mut);font-size:12px;overflow-wrap:anywhere;margin-top:4px}
+.doc-btns{display:flex;gap:6px;margin-top:auto;padding-top:12px;flex-wrap:wrap}
+.doc-btns a{flex:1;text-align:center;text-decoration:none;border-radius:8px;padding:9px 10px;font-size:13px;font-weight:600;background:var(--ac);color:#0c0c13;white-space:nowrap;transition:background .15s}
+.doc-btns a:hover{background:var(--ac-h)}
+.doc-btns a.sec{background:var(--card);color:var(--tx);border:1px solid var(--br)}
+.doc-btns a.sec:hover{border-color:var(--ac)}
+.doc-btns button{padding:9px 12px}
+#modalDoc{position:fixed;inset:0;background:#0c0c13cc;display:flex;align-items:center;justify-content:center;padding:16px;z-index:55}
+.doc-modal{background:var(--card);border:1px solid var(--br);border-top:4px solid var(--ac);border-radius:14px;padding:20px;width:min(440px,100%);max-height:92vh;overflow-y:auto;display:grid;gap:12px}
+.doc-modal h3{margin:0;color:var(--tit);font-size:18px}
+.doc-modal label{font-size:13px;font-weight:600;display:grid;gap:4px}
+.doc-modal .fila{display:flex;gap:8px;justify-content:flex-end}
+#docMsg{margin:0;font-size:13px;color:var(--mut);min-height:18px}
+#docMsg.mal{color:var(--ac);font-weight:700}
+@media (max-width:640px){.bar-doc{grid-template-columns:1fr}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
@@ -267,6 +286,7 @@ header #red+button.sec{margin-left:0}
   <nav>
     <button class="on" data-t="sCat">📦 Catálogo</button>
     <button data-t="sPlano">🗺️ Plano</button>
+    <button data-t="sDoc">📚 Manuales / Fichas</button>
     <button data-t="sCont" id="tCont" hidden>📋 Conteo</button>
     <button data-t="sMov">🔁 Entradas/Salidas</button>
     <button data-t="sDif" id="tDif" hidden>📊 Diferencias</button>
@@ -370,10 +390,35 @@ header #red+button.sec{margin-left:0}
         <tbody id="dCuerpo"></tbody>
       </table></div>
     </div>
+    <div id="sDoc" hidden>
+      <div class="bar-doc">
+        <input id="docQ" type="search" placeholder="Buscar por título, nombre de archivo o código de producto…">
+        <button type="button" id="docNuevo">+ Subir Manual / Ficha</button>
+      </div>
+      <div class="doc-filtros" id="docFiltros">
+        <button type="button" class="pill-ubi activa" data-cat="">Todos</button>
+        <button type="button" class="pill-ubi" data-cat="Manual">Manual</button>
+        <button type="button" class="pill-ubi" data-cat="Ficha Técnica">Ficha Técnica</button>
+        <button type="button" class="pill-ubi" data-cat="Catálogo">Catálogo</button>
+      </div>
+      <div class="meta" id="docEstado"></div>
+      <div id="docLista" class="grid-cat"></div>
+    </div>
   </main>
 </section>
 
 <div id="aviso" role="status" hidden></div>
+<div id="modalDoc" hidden role="dialog" aria-modal="true" aria-labelledby="docTit">
+  <div class="doc-modal">
+    <h3 id="docTit">Subir Manual / Ficha</h3>
+    <label>Archivo PDF<input id="docArchivo" type="file" accept=".pdf,application/pdf"></label>
+    <label>Título<input id="docTitulo" type="text" maxlength="160" placeholder="Ej. Manual BOP Townsend T82"></label>
+    <label>Categoría<select id="docCat"><option>Manual</option><option>Ficha Técnica</option><option>Catálogo</option><option>Otro</option></select></label>
+    <label>Código de producto (opcional)<input id="docCod" type="text" maxlength="60" placeholder="Ej. ZQ127-25"></label>
+    <p id="docMsg" role="status"></p>
+    <div class="fila"><button type="button" class="sec" id="docCancelar">Cancelar</button><button type="button" id="docGuardar">Guardar</button></div>
+  </div>
+</div>
 <div id="visor" hidden role="dialog" aria-modal="true" aria-label="Foto del producto">
   <button type="button" aria-label="Cerrar">✕</button>
   <img alt="">
@@ -653,10 +698,11 @@ function pintar(){
 
 function activarPestana(idPestana){
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x.dataset.t === idPestana));
-  for (const s of ["sCat", "sPlano", "sCont", "sMov", "sDif"]) $(s).hidden = s !== idPestana;
+  for (const s of ["sCat", "sPlano", "sDoc", "sCont", "sMov", "sDif"]) $(s).hidden = s !== idPestana;
   if (idPestana !== "sPlano") pantallaGrande(false);
   if (idPestana === "sPlano" && !$("visor3d").src) $("bVer3d").click(); // carga bodega_3d.html la primera vez
   if (idPestana === "sDif") cargarDif();
+  if (idPestana === "sDoc") cargarDocs();
 }
 
 function irAlPlano(ubi){
@@ -1369,6 +1415,122 @@ function descargarExcelDiferencias() {
   XLSX.writeFile(libro, `Diferencias_Petrotech_${hoy}.xlsx`);
 }
 
+
+// ---- Manuales / Fichas (bucket MANUALES + tabla documentos) ----
+const BUCKET_DOCS = "MANUALES";
+let docs = [], catDoc = "";
+const urlDoc = ruta => sb.storage.from(BUCKET_DOCS).getPublicUrl(ruta).data.publicUrl;
+const rutaDoc = d => {
+  const m = String(d.url_archivo || "").split("?")[0].split("/" + BUCKET_DOCS + "/")[1];
+  return m ? decodeURIComponent(m) : (d.nombre_archivo || "");
+};
+const nombreVisible = d => String(d.nombre_archivo || d.ruta).replace(/^\d{13}_/, "");
+const adivinaCat = n => /ficha|datasheet|data.?sheet|hoja.?de.?datos/i.test(n) ? "Ficha Técnica" : /cat[aá]logo|catalog/i.test(n) ? "Catálogo" : /manual/i.test(n) ? "Manual" : "Otro";
+
+async function cargarDocs(){
+  const est = $("docEstado");
+  if (!navigator.onLine && !docs.length) { est.textContent = "Sin conexión: los manuales y fichas se consultan solo con internet."; return; }
+  est.textContent = "Cargando documentos…";
+  try {
+    const [t, b] = await Promise.all([
+      sb.from("documentos").select("*").order("created_at", { ascending: false }),
+      sb.storage.from(BUCKET_DOCS).list("", { limit: 1000, sortBy: { column: "name", order: "asc" } })
+    ]);
+    if (t.error && b.error) throw new Error(b.error.message || t.error.message);
+    const filas = (t.data || []).map(d => ({ ...d, ruta: rutaDoc(d), registrado: true }));
+    const conocidos = new Set(filas.map(d => d.ruta));
+    const sueltos = (b.data || []).filter(f => f.id && /\.pdf$/i.test(f.name) && !conocidos.has(f.name)).map(f => ({
+      id: "b:" + f.name, titulo: f.name.replace(/\.pdf$/i, "").replace(/_+/g, " "), categoria: adivinaCat(f.name),
+      codigo_producto: "", nombre_archivo: f.name, url_archivo: urlDoc(f.name), created_at: f.created_at, ruta: f.name, registrado: false
+    }));
+    docs = [...filas, ...sueltos];
+    pintarDocs();
+    if (t.error) est.textContent += " · No se pudo leer la tabla de documentos: " + t.error.message;
+  } catch (e) {
+    est.textContent = "No se pudieron cargar los documentos: " + e.message;
+  }
+}
+
+function pintarDocs(){
+  const t = norm($("docQ").value).split(/\s+/).filter(Boolean);
+  const f = docs.filter(d => (!catDoc || d.categoria === catDoc) && t.every(x => norm(d.titulo + " " + nombreVisible(d) + " " + (d.codigo_producto || "")).includes(x)));
+  $("docLista").innerHTML = f.map(d => {
+    const i = docs.indexOf(d), dl = d.url_archivo + (d.url_archivo.includes("?") ? "&" : "?") + "download=" + encodeURIComponent(nombreVisible(d));
+    return `<article class="prod-card">
+      <div class="doc-ico">PDF</div>
+      <span class="badge-cod">${esc(d.categoria || "Otro")}${d.codigo_producto ? " · " + esc(d.codigo_producto) : ""}</span>
+      <h3 class="prod-desc" title="${esc(d.titulo)}">${esc(d.titulo)}</h3>
+      <small class="doc-file">${esc(nombreVisible(d))}${d.registrado ? "" : " · sin registrar en la tabla"}</small>
+      <div class="doc-btns">
+        <a href="${esc(d.url_archivo)}" target="_blank" rel="noopener">👁 Ver PDF</a>
+        <a class="sec" href="${esc(dl)}" download="${esc(nombreVisible(d))}">⬇ Descargar</a>
+        <button type="button" class="sec" data-del="${i}" title="Eliminar" aria-label="Eliminar ${esc(d.titulo)}">🗑</button>
+      </div>
+    </article>`;
+  }).join("");
+  $("docEstado").textContent = f.length + " documento(s)" + (f.length < docs.length ? " de " + docs.length : "");
+}
+
+function abrirModalDoc(){
+  $("docArchivo").value = $("docTitulo").value = $("docCod").value = ""; $("docCat").value = "Manual";
+  $("docMsg").textContent = ""; $("docMsg").className = "";
+  $("modalDoc").hidden = false; $("docArchivo").focus();
+}
+const cerrarModalDoc = () => { $("modalDoc").hidden = true; };
+const msgDoc = (t, mal) => { $("docMsg").textContent = t; $("docMsg").className = mal ? "mal" : ""; };
+
+async function guardarDoc(){
+  const f = $("docArchivo").files[0], titulo = $("docTitulo").value.trim(), cod = $("docCod").value.trim();
+  if (!f || !/\.pdf$/i.test(f.name)) return msgDoc("Elige un archivo .pdf.", true);
+  if (!titulo) return msgDoc("Escribe el título.", true);
+  if (!navigator.onLine) return msgDoc("Sin conexión: conéctate para subir el documento.", true);
+  const botones = ["docGuardar", "docCancelar"].map($);
+  botones.forEach(b => b.disabled = true); msgDoc("Subiendo archivo…");
+  const limpio = f.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9._-]+/g, "_");
+  const ruta = Date.now() + "_" + limpio;
+  try {
+    const sube = await sb.storage.from(BUCKET_DOCS).upload(ruta, f, { contentType: "application/pdf", upsert: false });
+    if (sube.error) throw new Error(sube.error.message);
+    const ins = await sb.from("documentos").insert({ titulo, categoria: $("docCat").value, codigo_producto: cod || null, nombre_archivo: ruta, url_archivo: urlDoc(ruta) });
+    if (ins.error) { await sb.storage.from(BUCKET_DOCS).remove([ruta]); throw new Error(ins.error.message); }
+    cerrarModalDoc(); await cargarDocs(); avisar("Documento guardado.");
+  } catch (e) { msgDoc("No se pudo guardar: " + e.message, true); }
+  botones.forEach(b => b.disabled = false);
+}
+
+async function borrarDoc(d){
+  if (!navigator.onLine) return avisar("Sin conexión: conéctate para eliminar.");
+  if (!confirm(`¿Eliminar "${d.titulo}"?\nSe borrará el archivo del bucket${d.registrado ? " y su registro" : ""}. No se puede deshacer.`)) return;
+  try {
+    if (d.registrado) {
+      const r = await sb.from("documentos").delete().eq("id", d.id).select();
+      if (r.error) throw new Error(r.error.message);
+      if (!r.data?.length) throw new Error("no tienes permiso para borrar este registro");
+    }
+    if (d.ruta) {
+      const s = await sb.storage.from(BUCKET_DOCS).remove([d.ruta]);
+      if (s.error) throw new Error(s.error.message);
+      if (!s.data?.length) throw new Error("el registro se borró, pero el archivo no se pudo quitar del bucket");
+    }
+    avisar("Documento eliminado.");
+  } catch (e) { avisar("No se pudo eliminar: " + e.message); }
+  cargarDocs();
+}
+
+$("docQ").oninput = espera(pintarDocs);
+$("docFiltros").onclick = e => {
+  const b = e.target.closest("button[data-cat]"); if (!b) return;
+  catDoc = b.dataset.cat;
+  document.querySelectorAll("#docFiltros button").forEach(x => x.classList.toggle("activa", x === b));
+  pintarDocs();
+};
+$("docLista").onclick = e => { const b = e.target.closest("button[data-del]"); if (b) borrarDoc(docs[Number(b.dataset.del)]); };
+$("docNuevo").onclick = abrirModalDoc;
+$("docCancelar").onclick = cerrarModalDoc;
+$("docGuardar").onclick = guardarDoc;
+$("docArchivo").onchange = () => { const f = $("docArchivo").files[0]; if (f && !$("docTitulo").value) $("docTitulo").value = f.name.replace(/\.pdf$/i, "").replace(/[_]+/g, " "); };
+$("modalDoc").addEventListener("mousedown", e => { if (e.target === $("modalDoc")) cerrarModalDoc(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("modalDoc").hidden) cerrarModalDoc(); });
 </script>
 </body>
 </html>
