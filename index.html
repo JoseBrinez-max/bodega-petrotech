@@ -330,7 +330,7 @@ header #red+button.sec{margin-left:0}
       <div class="pl-botones"><button type="button" class="sec" id="bVer3d">🧊 Ver en 3D</button><button type="button" class="sec" id="bGrande">⛶ Pantalla grande</button></div>
       <div class="meta" id="pEstado">Cargando plano de la bodega…</div>
       <div class="plano-grid">
-        <iframe id="visor3d" title="Bodega en 3D" allow="fullscreen" allowfullscreen hidden></iframe>
+        <iframe id="visor3d" title="Bodega en 3D" allow="fullscreen" hidden></iframe>
         <div class="svg-stage" id="svgStage">
           <div class="zoom-ctrls">
             <button type="button" class="sec" id="zIn" title="Acercar">➕</button>
@@ -420,7 +420,7 @@ header #red+button.sec{margin-left:0}
 const SUPABASE_URL = "https://pilozfeyqplsymydcxzx.supabase.co";
 const SUPABASE_KEY = "sb_publishable_h3PAaivncglPQRLIo1UStA_kDv1og6H";
 const STORAGE_BUCKET = "PRODUCTOS";
-const PLANO_ARCHIVO = "plano_bodega.svg";
+const PLANO_ARCHIVO = "plano_bodega_svg.svg";
 
 function deviceId(){
   let id = localStorage.getItem("device_id");
@@ -436,12 +436,13 @@ const norm = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u030
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const fecha = f => f ? new Date(f).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" }) : "";
 
+const LOTE = 24;
 let datos = [], conteos = [], filasC = [], tope = LOTE, orden = { k: "codigo", d: 1 };
 let pz = { scale: 1, x: 0, y: 0, dragging: false, moved: false, startX: 0, startY: 0, pinchDist: 0, pinchScale: 1 };
 
 // ---- Versión de cada foto: cambia sola al usar "Replace file" en Supabase ----
 let verFotos = {}, avisoFotos = false, idxFotos = new Map();
-const sinFoto = new Set(), LOTE = 24;
+const sinFoto = new Set();
 const PRE_FOTOS = `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/`;
 const sinExt = n => n.toLowerCase().replace(/\.(jpe?g|png|webp)$/, "");
 const indexarFotos = () => { idxFotos = new Map(Object.keys(verFotos).map(n => [sinExt(n), n])); };
