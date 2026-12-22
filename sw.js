@@ -1,6 +1,6 @@
 // Cambia VERSION cada vez que publiques cambios
-const VERSION = "bodega-v6";
-const FOTOS = "bodega-fotos";
+const VERSION = "bodega-v7";
+const FOTOS = "bodega-fotos-2"; // nombre nuevo: borra las fotos viejas guardadas
 const STORAGE = "https://pilozfeyqplsymydcxzx.supabase.co/storage/v1/object/public/PRODUCTOS/";
 const MANUALES = "https://pilozfeyqplsymydcxzx.supabase.co/storage/v1/object/public/MANUALES/";
 const PLANO = new URL("plano_bodega.svg", self.location).href;
@@ -37,18 +37,21 @@ async function plano(req){
   }
 }
 
-// Fotos: se guardan al verlas
+// Fotos: primero la red (revisa si cambió, máx. 4 s); sin señal o lenta, la copia guardada
 async function foto(req){
   const c = await caches.open(FOTOS);
-  const guardada = await c.match(req.url);
-  if (guardada) return guardada;
-  const r = await fetch(req.url, { mode: "cors" });
-  if (r.ok) {
+  try {
+    const ctl = new AbortController(), id = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch(req.url, { mode: "cors", cache: "no-cache", signal: ctl.signal });
+    clearTimeout(id);
+    if (!r.ok) throw new Error(r.status);
     await c.put(req.url, r.clone());
     const k = await c.keys();
     if (k.length > 500) await c.delete(k[0]);
+    return r;
+  } catch (err) {
+    return (await c.match(req.url)) || Response.error();
   }
-  return r;
 }
 
 self.addEventListener("fetch", e => {
