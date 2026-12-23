@@ -275,17 +275,14 @@ header.compacto small{margin-top:0;font-size:12px}
 #m3d .m-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:#313c8e;color:#fff}
 #m3d .m-cab strong{font-size:18px;overflow-wrap:anywhere}
 #m3d .m-cab button{background:#f18d1a;color:#0c0c13;min-width:42px;min-height:42px;padding:0}
-#m3d .m-esc{height:min(56vh,420px);display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle,#fff 40%,#dfe1ef);color:#313c8e;perspective:1000px;touch-action:none;user-select:none}
-#m3d model-viewer{width:100%;height:100%;min-height:350px;background-color:transparent}
-#m3d .m-esc.con-modelo{height:max(350px,min(56vh,420px))}
-#m3d .m-obj{position:relative;width:74%;height:78%;transform-style:preserve-3d;cursor:grab}
-#m3d .m-obj:active{cursor:grabbing}
-#m3d .m-obj::before{content:"";position:absolute;inset:0;border-radius:14px;background:#313c8e;box-shadow:0 18px 40px #0c0c1355;transform:translateZ(-18px)}
-#m3d .m-obj img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:10px;background:#fff;border:2px solid #313c8e;border-radius:14px;transform:translateZ(12px);pointer-events:none;backface-visibility:hidden}
+#m3d .m-esc{height:min(56vh,420px);min-height:300px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#fff 45%,#e4e6f2)}
+#m3d model-viewer{width:100%;height:100%;background-color:transparent}
 #m3d .m-pie{padding:12px 14px}
 #m3d .m-pie p{margin:0 0 6px}
-#m3d .m-zoom{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--mut)}
+#m3d .m-zoom{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:12px;color:var(--mut)}
 #m3d .m-zoom button{min-width:44px;min-height:44px;font-size:20px;padding:0}
+#m3d .m-zoom #mFoto{font-size:13px;padding:0 14px;margin-left:auto}
+.prod-img-wrap.buscando3d{opacity:.55;cursor:progress}
 </style>
 <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
@@ -1737,17 +1734,14 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("modalD
   <div class="m-pie">
     <p id="mDes"></p>
     <p id="m3Ubi"></p>
-    <div class="m-zoom" id="mZoom"><button type="button" data-z="0.8" aria-label="Alejar">−</button><button type="button" data-z="1.25" aria-label="Acercar">+</button><span id="mAyuda">Arrastra para girar la foto</span></div>
+    <div class="m-zoom"><button type="button" data-z="0.8" aria-label="Alejar">−</button><button type="button" data-z="1.25" aria-label="Acercar">+</button><span>Arrastra para girar el modelo</span><button type="button" class="sec" id="mFoto">📷 Ver foto</button></div>
   </div>
 </dialog>
 <script>
-// ---- Vista 3D del producto: modelo .glb si existe; si no, la foto inclinable ----
+// ---- Al tocar una foto: modelo 3D si existe; si no, el visor de foto normal ----
 (() => {
-  const d = $("m3d"), esc3 = $("mEsc"), dedos = new Map();
-  let turno = 0, obj = null, visor = null, rx = 0, ry = 0, z = 1;
-  const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
-  const pintar3 = () => { if (obj) obj.style.transform = `scale(${z}) rotateX(${rx}deg) rotateY(${ry}deg)`; };
-  const zoom3 = f => { z = limitar(z * f, 0.6, 5); pintar3(); };
+  const d = $("m3d"), esc3 = $("mEsc"), conModelo = new Map();
+  let turno = 0, visor = null, foto = null;
 
   // quita el <model-viewer> y suelta su archivo para liberar memoria en el celular
   function soltarModelo(){
@@ -1759,81 +1753,63 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("modalD
 
   // devuelve la URL del .glb si existe: primero el código exacto y luego en minúsculas
   async function buscarModelo(codigo){
+    // sin conexión o sin la librería 3D no hay modelo que mostrar
+    if (!navigator.onLine || !customElements.get("model-viewer")) return "";
+    if (conModelo.has(codigo)) return conModelo.get(codigo);
     for (const nombre of new Set([codigo, codigo.toLowerCase()])) {
       const url = `${SUPABASE_URL}/storage/v1/object/public/MODELOS_3D/${encodeURIComponent(nombre)}.glb`;
       try {
-        const res = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(6000) });
-        if (res.ok) return url;
-      } catch (_) { return ""; } // sin red o señal muy débil: se queda la foto
+        const res = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(4000) });
+        if (res.ok) { conModelo.set(codigo, url); return url; }
+        if (res.status >= 500) return "";
+      } catch (_) { return ""; } // señal muy débil: se muestra la foto y se reintenta la próxima vez
     }
+    conModelo.set(codigo, ""); // se recuerda hasta recargar la página
     return "";
   }
 
-  function verFoto3(img){
-    soltarModelo();
-    esc3.classList.remove("con-modelo");
-    $("mAyuda").textContent = "Arrastra para girar la foto";
-    $("mZoom").hidden = !img;
-    if (!img) { obj = null; esc3.textContent = "Sin foto disponible"; return; }
-    obj = document.createElement("div"); obj.className = "m-obj";
-    const copia = new Image(), cors = img.getAttribute("crossorigin");
-    if (cors !== null) copia.crossOrigin = cors;
-    copia.src = img.src; copia.alt = $("mDes").textContent; copia.draggable = false;
-    obj.append(copia); esc3.replaceChildren(obj);
-    rx = 6; ry = -18; z = 1; pintar3();
+  function mostrarFoto(){
+    if (foto) visorZoom(foto.src, foto.cap);
+    else avisar("Este producto no tiene foto.");
   }
 
   window.abrir3D = async marco => {
     const cod = marco.closest(".prod-card").querySelector(".badge-cod").textContent.trim();
     const r = datos.find(x => String(x.codigo).trim() === cod) || {};
-    const img = marco.querySelector("img"), yo = ++turno;
+    const yo = ++turno;
+    marco.classList.add("buscando3d");
+    const url = await buscarModelo(cod);
+    marco.classList.remove("buscando3d");
+    // se tocó otro producto o se cambió de pestaña mientras se buscaba
+    if (yo !== turno || !marco.offsetParent) return;
+
+    const img = marco.querySelector("img");
+    foto = img ? { src: img.src, cap: cod + " — " + (r.descripcion || "") } : null;
+    if (!url) return mostrarFoto();
+
     $("m3Cod").textContent = cod;
     $("mDes").textContent = r.descripcion || "";
     $("m3Ubi").textContent = "📍 " + (r.ubicacion || "Sin ubicación");
-    dedos.clear(); verFoto3(img); d.showModal();
-
-    const url = await buscarModelo(String(r.codigo ?? cod).trim());
-    // sin modelo, modal ya cerrado o con otro producto, o librería no cargada: se queda la foto
-    if (!url || yo !== turno || !customElements.get("model-viewer")) return;
+    $("mFoto").hidden = !foto;
+    soltarModelo();
     const mv = document.createElement("model-viewer");
-    for (const [k, v] of Object.entries({ src: url, alt: r.descripcion || cod, "camera-controls": "", "auto-rotate": "",
-      "auto-rotate-delay": "1000", "rotation-per-second": "20deg", "environment-image": "neutral",
-      exposure: "1.1", "shadow-intensity": "1", "touch-action": "none", "interaction-prompt": "none", ar: "" })) mv.setAttribute(k, v);
-    mv.addEventListener("error", () => { if (yo === turno) verFoto3(img); });
-    obj = null; dedos.clear(); visor = mv;
-    esc3.classList.add("con-modelo");
-    $("mAyuda").textContent = "Arrastra para rotar el modelo 3D";
-    $("mZoom").hidden = false;
+    for (const [k, v] of Object.entries({ src: url, alt: r.descripcion || cod, "camera-controls": "",
+      "camera-orbit": "30deg 70deg auto", "environment-image": "neutral", exposure: "1",
+      "shadow-intensity": "0.8", "shadow-softness": "0.9", "touch-action": "none",
+      "interaction-prompt": "none", ar: "" })) mv.setAttribute(k, v);
+    if (foto) mv.setAttribute("poster", foto.src); // la foto se ve mientras carga el modelo
+    // modelo dañado o que no descarga: se cierra la ficha y se abre la foto
+    mv.addEventListener("error", () => { if (yo === turno && d.open) { d.close(); mostrarFoto(); } });
+    visor = mv;
     esc3.replaceChildren(mv);
+    if (!d.open) d.showModal();
   };
 
-  esc3.onpointerdown = e => { if (obj) { esc3.setPointerCapture(e.pointerId); dedos.set(e.pointerId, e); } };
-  esc3.onpointermove = e => {
-    const antes = dedos.get(e.pointerId);
-    if (!antes) return;
-    const otro = [...dedos.values()].find(p => p.pointerId !== e.pointerId);
-    dedos.set(e.pointerId, e);
-    if (otro) {
-      const dist = p => Math.hypot(p.clientX - otro.clientX, p.clientY - otro.clientY);
-      return zoom3(dist(e) / (dist(antes) || 1));
-    }
-    ry = limitar(ry + (e.clientX - antes.clientX) * 0.4, -70, 70);
-    rx = limitar(rx - (e.clientY - antes.clientY) * 0.4, -45, 45);
-    pintar3();
-  };
-  esc3.onpointerup = esc3.onpointercancel = e => dedos.delete(e.pointerId);
-  esc3.addEventListener("wheel", e => { if (obj) { e.preventDefault(); zoom3(e.deltaY < 0 ? 1.12 : 0.89); } }, { passive: false });
-  // los botones − y + sirven para el modelo 3D y para la foto
-  $("mZoom").onclick = e => {
-    const b = e.target.closest("button");
-    if (!b) return;
-    const f = Number(b.dataset.z);
-    if (!visor) return zoom3(f);
-    if (visor.loaded) visor.zoom(f > 1 ? 3 : -3);
-  };
+  $("mFoto").onclick = mostrarFoto;
+  d.querySelectorAll("[data-z]").forEach(b => b.onclick = () => { if (visor?.loaded) visor.zoom(Number(b.dataset.z) > 1 ? 3 : -3); });
   $("mCerrar").onclick = () => d.close();
   d.onclick = e => { if (e.target === d) d.close(); };
-  d.onclose = () => { turno++; obj = null; dedos.clear(); soltarModelo(); esc3.replaceChildren(); };
+  d.onclose = () => { if (d.open) return; soltarModelo(); esc3.replaceChildren(); };
 })();
 </script>
 </body>
