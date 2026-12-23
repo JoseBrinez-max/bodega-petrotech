@@ -3,10 +3,11 @@ const VERSION = "bodega-v18";
 const FOTOS = "bodega-fotos-2"; // nombre nuevo: borra las fotos viejas guardadas
 const STORAGE = "https://pilozfeyqplsymydcxzx.supabase.co/storage/v1/object/public/PRODUCTOS/";
 const MANUALES = "https://pilozfeyqplsymydcxzx.supabase.co/storage/v1/object/public/MANUALES/";
+const MODELOS = "https://pilozfeyqplsymydcxzx.supabase.co/storage/v1/object/public/MODELOS_3D/";
+const VISOR_3D = "https://ajax.googleapis.com/ajax/libs/model-viewer/"; // CDN de <model-viewer>
 const PLANO = new URL("plano_bodega_svg.svg", self.location).href;
 const BASE = ["./", "index.html", "manifest.json", "supabase.js", "logo.png", "icon-192.png", "icon-512.png", "bodega_3d.html"];
 const EXTRAS = [
-  "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
   "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"];
@@ -69,6 +70,7 @@ self.addEventListener("fetch", e => {
   const req = e.request, url = req.url;
   if (req.method !== "GET") return;
   if (url.startsWith(MANUALES)) return; // manuales y fichas (PDF): siempre a la red, nunca de la copia
+  if (url.startsWith(MODELOS) || url.startsWith(VISOR_3D)) return; // modelos .glb y su visor: directo a la red, sin caché
   if (url.split("?")[0] === PLANO) return e.respondWith(plano(e));
   if (url.startsWith(STORAGE)) return e.respondWith(foto(req));
   const propio = new URL(url).origin === location.origin;
