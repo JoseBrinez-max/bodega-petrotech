@@ -290,17 +290,17 @@ header.compacto{min-height:0;padding-bottom:0}
  header nav,header.compacto nav{justify-content:flex-start;padding:8px 10px}
 }
 /* === 4 BOTONES PRINCIPALES Y SUBPESTAÑAS DE CONTEO === */
-header nav,header.compacto nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-self:center;width:100%;max-width:860px;margin:0 auto;padding:12px 16px;overflow:visible}
-header nav button{width:100%;min-height:44px;padding:8px 10px}
+header nav,header.compacto nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;align-self:center;width:100%;margin:0 auto;padding:12px 16px;overflow:visible}
+header nav button{padding:8px 18px}
 header nav[hidden]{display:none}
 .sub-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px;margin:0 auto 14px}
 #bDelSel{margin-bottom:8px}
 .btn-del{padding:6px 10px}
 #soloDif,.chk-dif,#chkTodosDif{min-height:0}
 @media (max-width:640px){
- header nav,header.compacto nav{gap:6px;padding:8px}
- header nav button{min-height:54px;padding:6px 2px;font-size:12px;line-height:1.2;border-radius:14px}
- header nav button span{display:block;font-size:16px}
+ header nav,header.compacto nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px}
+ header nav button{min-height:44px;padding:4px 2px;font-size:11px;line-height:1.2;border-radius:12px}
+ header nav button span{display:block;font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){header,header *{transition:none!important}}
 /* === VISTA 3D DEL PRODUCTO === */
