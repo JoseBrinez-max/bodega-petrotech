@@ -241,6 +241,9 @@ header #red+button.sec{margin-left:0}
 /* === ENCABEZADO: grande arriba, compacto al bajar === */
 html{overflow-anchor:none}
 header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:center;min-height:200px;padding:24px 170px;background:var(--hd);color:#fff;border-bottom:4px solid var(--ac);transition:all .3s ease}
+/* foto nítida con sombreado, estilo petrotech.com.co; si no carga, queda el azul */
+header{background:linear-gradient(90deg,rgba(12,12,19,.75),rgba(12,12,19,.45) 55%,rgba(12,12,19,.6)),url(portada.jpg) center 55%/cover var(--hd);text-shadow:0 2px 8px #0c0c13aa}
+header button{text-shadow:none}
 header .marca{display:flex;align-items:center;gap:28px;min-width:0;text-align:left;transition:all .3s ease}
 header img{height:140px;width:auto;object-fit:contain;background:#fff;border-radius:14px;padding:8px 14px;transition:all .3s ease}
 header h1{margin:0;font-size:clamp(32px,4.4vw,54px);font-weight:800;letter-spacing:1px;line-height:1.1;transition:all .3s ease}
