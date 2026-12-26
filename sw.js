@@ -1,12 +1,12 @@
 // Cambia VERSION cada vez que publiques cambios
-const VERSION = "bodega-v21";
+const VERSION = "bodega-v23";
 const FOTOS = "bodega-fotos-2"; // nombre nuevo: borra las fotos viejas guardadas
 const STORAGE = "https://pilozfeyqplsymydcxzx.supabase.co/storage/v1/object/public/PRODUCTOS/";
 const MANUALES = "https://pilozfeyqplsymydcxzx.supabase.co/storage/v1/object/public/MANUALES/";
 const MODELOS = "https://pilozfeyqplsymydcxzx.supabase.co/storage/v1/object/public/MODELOS_3D/";
 const VISOR_3D = "https://ajax.googleapis.com/ajax/libs/model-viewer/"; // CDN de <model-viewer>
 const PLANO = new URL("plano_bodega_svg.svg", self.location).href;
-const BASE = ["./", "index.html", "manifest.json", "supabase.js", "logo.png", "icon-192.png", "icon-512.png", "bodega_3d.html"];
+const BASE = ["./", "index.html", "manifest.json", "supabase.js", "logo.png", "portada.jpg", "icon-192.png", "icon-512.png", "bodega_3d.html"];
 const EXTRAS = [
   "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
