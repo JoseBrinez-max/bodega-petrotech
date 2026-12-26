@@ -215,7 +215,6 @@ button:disabled{opacity:.5;cursor:wait}
 #red.off{background:#f18d1a;color:#0c0c13}
 header #red+button.sec{margin-left:0}
 #aviso{position:fixed;left:12px;right:12px;bottom:16px;max-width:460px;margin:auto;background:#313c8e;color:#fff;border:2px solid #f18d1a;border-radius:10px;padding:12px;text-align:center;z-index:60}
-.mov{display:grid;gap:10px;max-width:460px}
 /* en 3D los productos salen en el panel del propio plano */
 #plEscena.en3d:not(.grande):not(.buscando) .plano-detalle{display:none}
 #plEscena.en3d:not(.grande):not(.buscando) .plano-grid{grid-template-columns:minmax(0,1fr)}
@@ -290,6 +289,19 @@ header.compacto{min-height:0;padding-bottom:0}
 @media (max-width:640px){
  header nav,header.compacto nav{justify-content:flex-start;padding:8px 10px}
 }
+/* === 4 BOTONES PRINCIPALES Y SUBPESTAÑAS DE CONTEO === */
+header nav,header.compacto nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-self:center;width:100%;max-width:860px;margin:0 auto;padding:12px 16px;overflow:visible}
+header nav button{width:100%;min-height:44px;padding:8px 10px}
+header nav[hidden]{display:none}
+.sub-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px;margin:0 auto 14px}
+#bDelSel{margin-bottom:8px}
+.btn-del{padding:6px 10px}
+#soloDif,.chk-dif,#chkTodosDif{min-height:0}
+@media (max-width:640px){
+ header nav,header.compacto nav{gap:6px;padding:8px}
+ header nav button{min-height:54px;padding:6px 2px;font-size:12px;line-height:1.2;border-radius:14px}
+ header nav button span{display:block;font-size:16px}
+}
 @media (prefers-reduced-motion:reduce){header,header *{transition:none!important}}
 /* === VISTA 3D DEL PRODUCTO === */
 #m3d{width:min(560px,calc(100% - 20px));max-height:94vh;padding:0;border:0;border-top:5px solid #f18d1a;border-radius:14px;background:var(--card);color:var(--tx);overflow:auto}
@@ -352,12 +364,10 @@ header.compacto{min-height:0;padding-bottom:0}
       <button class="sec" id="bOut" style="position:static;margin:0;">Salir</button>
     </div>
   <nav>
-    <button class="on" data-t="sCat">📦 Catálogo</button>
-    <button data-t="sPlano">🗺️ Plano</button>
-    <button data-t="sDoc">📚 Manuales / Fichas</button>
-    <button data-t="sCont" id="tCont" hidden>📋 Conteo</button>
-    <button data-t="sMov">🔁 Entradas/Salidas</button>
-    <button data-t="sDif" id="tDif" hidden>📊 Diferencias</button>
+    <button class="on" data-t="sCat"><span>📦</span> Catálogo</button>
+    <button data-t="sPlano"><span>🗺️</span> Plano</button>
+    <button data-t="sDoc"><span>📚</span> Manuales / Fichas</button>
+    <button data-t="sCont" id="tCont" hidden><span>📋</span> Conteo</button>
   </nav>
   </header>
   <main>
@@ -428,6 +438,11 @@ header.compacto{min-height:0;padding-bottom:0}
       </div>
     </div>
     <div id="sCont" hidden>
+      <div class="sub-tabs">
+        <button type="button" class="pill-ubi activa" data-sub="cContar">📝 Contar</button>
+        <button type="button" class="pill-ubi" data-sub="sDif">📊 Diferencias</button>
+      </div>
+      <div id="cContar">
       <div class="row2"><select id="cUbi"><option value="">Elige la ubicación a contar…</option></select><button class="sec" id="bCargarC">Cargar</button></div>
       <div id="cPanel" hidden>
         <div class="cnt-prog"><span id="cProgTxt">Contados: 0 de 0</span><div class="cnt-bar-bg"><div class="cnt-bar-fill" id="cProgBar"></div></div></div>
@@ -443,26 +458,17 @@ header.compacto{min-height:0;padding-bottom:0}
         <div class="msg" id="cMsg"></div>
         <p class="meta">Deja en blanco lo que no contaste. Un 0 significa que no hay nada.</p>
       </div>
-    </div>
-
-    <div id="sMov" class="mov" hidden>
-      <select id="mTipo" aria-label="Tipo"><option value="entrada">Entrada</option><option value="salida">Salida</option></select>
-      <input id="mCod" list="codigos" placeholder="Código del producto">
-      <div class="meta" id="mInfo" style="margin:0"></div>
-      <input id="mCan" type="number" inputmode="decimal" min="0" step="any" placeholder="Cantidad">
-      <input id="mUbi" placeholder="Ubicación">
-      <input id="mNota" placeholder="Nota o responsable (opcional)">
-      <button id="bMov">Registrar movimiento</button>
-      <div class="msg" id="mMsg"></div>
-    </div>
-
+      </div>
     <div id="sDif" hidden><div class="row2"><label><input type="checkbox" id="soloDif" checked style="width:auto"> Solo con diferencia</label><button id="bXlsx" onclick="descargarExcelDiferencias()" style="background:#313c8e;color:#ffffff;border:none;border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:bold">Descargar Excel</button></div>
+      <button type="button" class="sec" id="bDelSel">🗑 Eliminar seleccionados</button>
 <div class="meta" id="dEstado"></div>
       <div class="wrap"><table>
-            <thead><tr><th style="width:36px;text-align:center"><input type="checkbox" id="chkTodosDif" checked title="Seleccionar o deseleccionar todos" style="width:auto;cursor:pointer"></th><th>Fecha</th><th>Ubicación</th><th>Código</th><th>Descripción</th><th class="n">Sistema</th><th class="n">Contada</th><th class="n">Dif.</th><th>Contó</th></tr></thead>
+            <thead><tr><th style="width:36px;text-align:center"><input type="checkbox" id="chkTodosDif" checked title="Seleccionar o deseleccionar todos" style="width:auto;cursor:pointer"></th><th>Fecha</th><th>Ubicación</th><th>Código</th><th>Descripción</th><th class="n">Sistema</th><th class="n">Contada</th><th class="n">Dif.</th><th>Contó</th><th>Borrar</th></tr></thead>
         <tbody id="dCuerpo"></tbody>
       </table></div>
     </div>
+    </div>
+
     <div id="sDoc" hidden>
       <div class="bar-doc">
         <input id="docQ" type="search" placeholder="Buscar por título, nombre de archivo o código de producto…">
@@ -723,7 +729,6 @@ async function abrir(){
   vista(true);
   $("quien").textContent = "· " + correo;
   $("tCont").hidden = false;
-  $("tDif").hidden = false;
   await pintarRed();
   await cargar();
   sincronizar();
@@ -814,19 +819,6 @@ function sincronizar(){
   const correr = navigator.locks ? navigator.locks.request("bodega-sync", tarea) : tarea();
   enCurso = correr.catch(e => console.warn(e)).then(() => { enCurso = null; return pintarRed(); });
   return enCurso;
-}
-
-async function registrarMov(){
-  const codigo = $("mCod").value.trim(), cantidad = Number($("mCan").value);
-  const ref = datos.find(r => String(r.codigo) === codigo);
-  if (!ref || !(cantidad > 0)) { $("mMsg").textContent = "Elige un código del inventario y una cantidad mayor que 0."; return; }
-  $("bMov").disabled = true;
-  try {
-    const ok = await encolar("movimientos", [{ tipo: $("mTipo").value, codigo, descripcion: ref.descripcion, unidad: ref.unidad, cantidad, ubicacion: $("mUbi").value.trim(), nota: $("mNota").value.trim(), registrado_en: new Date().toISOString() }]);
-    $("mMsg").textContent = ok ? "Movimiento enviado." : "Guardado en la cola pendiente de envío.";
-    $("mCod").value = $("mCan").value = $("mNota").value = $("mUbi").value = $("mInfo").textContent = "";
-  } catch (e) { $("mMsg").textContent = "No se pudo guardar: " + e.message; }
-  $("bMov").disabled = false;
 }
 
 async function cargar(){
@@ -1070,11 +1062,11 @@ function pintar(){
 
 function activarPestana(idPestana){
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x.dataset.t === idPestana));
-  for (const s of ["sCat", "sPlano", "sDoc", "sCont", "sMov", "sDif"]) $(s).hidden = s !== idPestana;
+  for (const s of ["sCat", "sPlano", "sDoc", "sCont"]) $(s).hidden = s !== idPestana;
   if (idPestana !== "sPlano") pantallaGrande(false);
   if (idPestana === "sPlano" && !$("visor3d").src) $("bVer3d").click(); // carga bodega_3d.html la primera vez
   if (idPestana === "sPlano") planoListo();
-  if (idPestana === "sDif") cargarDif();
+  if (idPestana === "sCont" && !$("sDif").hidden) cargarDif();
   if (idPestana === "sDoc") cargarDocs();
 }
 
@@ -1587,6 +1579,7 @@ async function guardar(){
   avisar((enviado ? "Conteo enviado: " : "Conteo en cola pendiente: ") + filas.length + " renglones, " + d + " con diferencia.");
   try { localStorage.removeItem("conteo_" + u); } catch(_) {}
   filasC = []; $("cPanel").hidden = true; $("cUbi").value = "";
+  if (enviado) verSub("sDif");
 }
 
 async function cargarDif(){
@@ -1606,11 +1599,45 @@ function pintarDif(){
   const f = difFiltrada();
   $("dCuerpo").innerHTML = f.map(r => {
     const d = Number(r.diferencia);
-    return `<tr><td data-label="Seleccionar" style="text-align:center"><input type="checkbox" class="chk-dif" checked style="width:auto;cursor:pointer"></td><td data-label="Fecha">${fecha(r.contado_en)}</td><td data-label="Ubicación">${esc(r.ubicacion)}</td><td data-label="Código">${esc(r.codigo)}</td><td data-label="Descripción">${esc(r.descripcion)}</td><td data-label="Sistema" class="n">${esc(r.cantidad_sistema)}</td><td data-label="Contada" class="n">${esc(r.cantidad_contada)}</td><td data-label="Dif." class="n ${d > 0 ? "pos" : d < 0 ? "neg" : ""}">${d > 0 ? "+" : ""}${d}</td><td data-label="Contó">${esc(r.contado_por)}</td></tr>`;
+    return `<tr data-id="${esc(r.id)}"><td data-label="Seleccionar" style="text-align:center"><input type="checkbox" class="chk-dif" checked style="width:auto;cursor:pointer"></td><td data-label="Fecha">${fecha(r.contado_en)}</td><td data-label="Ubicación">${esc(r.ubicacion)}</td><td data-label="Código">${esc(r.codigo)}</td><td data-label="Descripción">${esc(r.descripcion)}</td><td data-label="Sistema" class="n">${esc(r.cantidad_sistema)}</td><td data-label="Contada" class="n">${esc(r.cantidad_contada)}</td><td data-label="Dif." class="n ${d > 0 ? "pos" : d < 0 ? "neg" : ""}">${d > 0 ? "+" : ""}${d}</td><td data-label="Contó">${esc(r.contado_por)}</td><td data-label="Borrar"><button type="button" class="sec btn-del" data-del-conteo title="Eliminar este conteo" aria-label="Eliminar este conteo">🗑</button></td></tr>`;
   }).join("");
   if ($("chkTodosDif")) $("chkTodosDif").checked = true;
   $("dEstado").textContent = f.length + " renglones (últimos 1000 conteos)";
 }
+function verSub(id){
+  for (const x of ["cContar", "sDif"]) $(x).hidden = x !== id;
+  document.querySelectorAll("[data-sub]").forEach(b => b.classList.toggle("activa", b.dataset.sub === id));
+  if (id === "sDif") cargarDif();
+}
+document.querySelectorAll("[data-sub]").forEach(b => b.onclick = () => verSub(b.dataset.sub));
+
+async function borrarConteos(filas){
+  if (!filas.length) return avisar("Marca al menos un conteo.");
+  if (!navigator.onLine) return avisar("Sin conexión: conéctate para eliminar.");
+  const ids = filas.map(f => f.dataset.id).filter(id => id && id !== "undefined");
+  if (ids.length !== filas.length) return avisar("No se puede eliminar: la tabla conteos no tiene columna id.");
+  const texto = `Se eliminarán ${ids.length} registro(s) de conteo. No se puede deshacer.`;
+  // borrar toda la lista de una vez pide escribir la palabra
+  if (ids.length > 1 && ids.length === $("dCuerpo").rows.length) {
+    if (prompt(texto + "\nPara borrar TODA la lista escribe BORRAR") !== "BORRAR") return;
+  } else if (!confirm(texto)) return;
+  const borrados = new Set();
+  let fallo = "";
+  for (let i = 0; i < ids.length && !fallo; i += 200) {
+    const { data, error } = await sb.from("conteos").delete().in("id", ids.slice(i, i + 200)).select("id").abortSignal(limite());
+    if (error) fallo = error.message;
+    else data.forEach(x => borrados.add(String(x.id)));
+  }
+  conteos = conteos.filter(r => !borrados.has(String(r.id)));
+  await idb("copia", "readwrite", s => s.put({ filas: conteos, cuando: new Date().toISOString() }, "conteos")).catch(() => {});
+  pintarDif();
+  if (fallo) avisar("No se pudo eliminar: " + fallo);
+  else if (borrados.size < ids.length) avisar(`Solo se eliminaron ${borrados.size} de ${ids.length}: falta permiso para borrar en Supabase.`);
+  else avisar(`✓ ${borrados.size} registro(s) eliminado(s)`);
+}
+$("dCuerpo").onclick = e => { const b = e.target.closest("[data-del-conteo]"); if (b) borrarConteos([b.closest("tr")]); };
+$("bDelSel").onclick = () => borrarConteos([...$("dCuerpo").querySelectorAll(".chk-dif:checked")].map(c => c.closest("tr")));
+
 $("bIn").onclick = entrar;
 $("pass").onkeydown = e => { if (e.key === "Enter") entrar(); };
 $("bOut").onclick = async () => {
@@ -1730,12 +1757,6 @@ $("pListaItems").onclick = e => {
 };
 
 $("soloDif").onchange = pintarDif;
-$("bMov").onclick = registrarMov;
-$("mCod").onchange = () => {
-  const r = datos.find(x => String(x.codigo) === $("mCod").value.trim());
-  $("mInfo").textContent = r ? `${r.descripcion} · ${r.cantidad} ${r.unidad}` : "Código no encontrado";
-  $("mUbi").value = r?.ubicacion || "";
-};
 $("red").onclick = async () => {
   await sincronizar();
   const mal = (await misPendientes()).find(p => p.error);
