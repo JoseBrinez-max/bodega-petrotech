@@ -296,6 +296,11 @@ header.compacto small{margin-top:0;font-size:12px}
 .aud .ok{grid-column:1/-1;background:#1e7e34;color:#fff}
 .aud .ok:disabled{cursor:default}
 .aud.subiendo{opacity:.5;pointer-events:none}
+#fb{width:min(520px,calc(100% - 20px));max-height:94vh;padding:14px;border:0;border-top:5px solid #f18d1a;border-radius:14px;background:var(--card);color:var(--tx)}
+#fb::backdrop{background:#0c0c13cc}
+#fb canvas{display:block;max-width:100%;max-height:55vh;margin:0 auto 10px;border:1px solid var(--br);background:#fff}
+#fb input{padding:0}
+#fb .fila{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 </style>
 <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
@@ -349,7 +354,7 @@ header.compacto small{margin-top:0;font-size:12px}
       </div>
       <div class="aud-bar">
         <button type="button" class="sec" id="bAud" aria-pressed="false">📷 Auditoría de fotos</button>
-        <span id="audOpc" hidden><label><input type="checkbox" id="audSolo" checked> Solo sin verificar (<b id="audN">0</b>)</label> · <a href="https://google.com" target="_blank" rel="noopener">Abrir Google (Lens)</a></span>
+        <span id="audOpc" hidden><label><input type="checkbox" id="audSolo" checked> Solo sin verificar (<b id="audN">0</b>)</label> · <label><input type="checkbox" id="audHoy"> Tomadas en las últimas 24 h</label> · <button type="button" class="sec" id="audAct">↻ Actualizar</button> · <a href="https://google.com" target="_blank" rel="noopener">Abrir Google (Lens)</a></span>
       </div>
       <div class="chip-ubi" id="chipUbi" hidden><span id="chipUbiTxt"></span><button type="button" class="sec" id="bQuitaUbi">✕ Quitar filtro</button></div>
       <div class="meta" id="estado"></div>
@@ -852,7 +857,8 @@ function quitarFiltroUbiPlano(){ ubiPlano = ""; tope = LOTE; pintar(); }
 // ---- Auditoría y actualización de fotos ----
 let audOn = false;
 const audRecientes = new Set(); // recién subidas: siguen visibles para revisarlas
-const pasaAud = r => !audOn || !$("audSolo").checked || !r.foto_verificada || audRecientes.has(r.codigo);
+const fotoReciente = r => Date.now() - new Date(verFotos[String(r.codigo).trim().toLowerCase() + ".jpg"] || 0).getTime() < 864e5;
+const pasaAud = r => !audOn || ($("audHoy").checked ? fotoReciente(r) : !$("audSolo").checked || !r.foto_verificada || audRecientes.has(r.codigo));
 function audBotones(r){
   const c = esc(r.codigo), ok = r.foto_verificada;
   const subir = (texto, camara) => `<label>${texto}<input type="file" accept="image/*" ${camara ? 'capture="environment"' : ""} data-cod="${c}"></label>`;
@@ -861,6 +867,8 @@ function audBotones(r){
     ${subir("📷 Tomar / Subir Foto", true)}${subir("🖼️ Elegir archivo", false)}
     <button type="button" class="sec" data-aud="google" data-cod="${c}">🔍 Buscar en Google</button>
     <button type="button" class="sec" data-aud="prompt" data-cod="${c}">✨ Copiar Prompt IA</button>
+    ${hayFoto(urlFoto(r)) ? `<button type="button" class="sec" data-aud="lens" data-cod="${c}">🔎 Google Lens</button>
+    <button type="button" class="sec" data-aud="blanco" data-cod="${c}">⬜ Fondo blanco</button>` : ""}
   </div>`;
 }
 async function marcarVerificada(codigo){
@@ -900,12 +908,77 @@ $("bAud").onclick = () => {
   $("bAud").classList.toggle("on", audOn); $("bAud").setAttribute("aria-pressed", audOn);
   $("audOpc").hidden = !audOn; tope = LOTE; pintar();
 };
-$("audSolo").onchange = () => { audRecientes.clear(); tope = LOTE; pintar(); };
+$("audSolo").onchange = $("audHoy").onchange = () => { audRecientes.clear(); tope = LOTE; pintar(); };
+$("audAct").onclick = async () => { await cargar(); await actualizarFotos(); pintar(); };
+
+// ---- Fondo blanco: blanquea lo que toca el borde y se parece al color del fondo ----
+let fb = null;
+function blanquear(origen, tolerancia){
+  const w = origen.width, h = origen.height, px = new Uint8ClampedArray(origen.data);
+  const borde = [];
+  for (let x = 0; x < w; x++) borde.push(x, (h - 1) * w + x);
+  for (let y = 1; y < h - 1; y++) borde.push(y * w, y * w + w - 1);
+  const fondo = [0, 1, 2].map(k => borde.map(i => px[i * 4 + k]).sort((a, b) => a - b)[borde.length >> 1]);
+  const visto = new Uint8Array(w * h), pila = [];
+  const probar = i => {
+    if (visto[i]) return;
+    visto[i] = 1;
+    if (Math.hypot(px[i*4] - fondo[0], px[i*4+1] - fondo[1], px[i*4+2] - fondo[2]) <= tolerancia) pila.push(i);
+  };
+  borde.forEach(probar);
+  while (pila.length) {
+    const i = pila.pop(), x = i % w;
+    px[i*4] = px[i*4+1] = px[i*4+2] = 255;
+    if (x > 0) probar(i - 1);
+    if (x < w - 1) probar(i + 1);
+    if (i >= w) probar(i - w);
+    if (i < w * (h - 1)) probar(i + w);
+  }
+  return new ImageData(px, w, h);
+}
+async function abrirBlanco(r){
+  const res = await fetch(urlFoto(r));
+  if (!res.ok) throw new Error("no se pudo descargar");
+  const original = await res.blob(), mapa = await createImageBitmap(await aJpeg(original));
+  if (!fb) {
+    const d = document.createElement("dialog");
+    d.id = "fb";
+    d.innerHTML = '<canvas></canvas><label>Cuánto fondo quitar<input type="range" min="5" max="150" value="40"></label><div class="fila"><button type="button" class="sec">Cancelar</button><button type="button">Guardar</button></div>';
+    document.body.append(d);
+    const [cancelar, guardar] = d.querySelectorAll("button");
+    fb = { d, guardar, lienzo: d.querySelector("canvas"), rango: d.querySelector("input") };
+    cancelar.onclick = () => d.close();
+  }
+  const { d, lienzo, rango, guardar } = fb;
+  lienzo.width = mapa.width; lienzo.height = mapa.height;
+  const g = lienzo.getContext("2d", { willReadFrequently: true });
+  g.drawImage(mapa, 0, 0);
+  const origen = g.getImageData(0, 0, mapa.width, mapa.height);
+  const ver = () => g.putImageData(blanquear(origen, Number(rango.value)), 0, 0);
+  rango.value = 40; rango.oninput = ver; ver();
+  guardar.disabled = false;
+  guardar.onclick = async () => {
+    if (!navigator.onLine) return avisar("Sin conexión: no se guardó.");
+    guardar.disabled = true;
+    try {
+      // copia de la primera versión en PRODUCTOS/originales/ (no se sobrescribe)
+      const nombre = String(r.codigo).trim().toLowerCase() + ".jpg";
+      const copia = await sb.storage.from(STORAGE_BUCKET).upload("originales/" + nombre, original, { upsert: false, contentType: original.type || "image/jpeg" });
+      if (copia.error && !/exist|duplicate/i.test(copia.error.message)) throw new Error("no se pudo respaldar la original: " + copia.error.message);
+      await subirFoto(r.codigo, await new Promise(ok => lienzo.toBlob(ok, "image/jpeg", 0.92)));
+      audRecientes.add(r.codigo);
+      d.close(); pintar(); enviarProductos(); avisar("✅ Foto con fondo blanco guardada");
+    } catch (err) { guardar.disabled = false; d.close(); avisar("No se pudo guardar: " + err.message); }
+  };
+  d.showModal();
+}
 $("cuerpo").addEventListener("click", async e => {
   const b = e.target.closest("button[data-aud]"); if (!b) return;
   const r = datos.find(x => String(x.codigo) === b.dataset.cod); if (!r) return;
   const nombre = [r.nombre, r.descripcion].filter(Boolean).join(" ");
   if (b.dataset.aud === "google") return window.open("https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(nombre + " fondo blanco"), "_blank", "noopener");
+  if (b.dataset.aud === "lens") return window.open("https://lens.google.com/uploadbyurl?url=" + encodeURIComponent(urlFoto(r)), "_blank", "noopener");
+  if (b.dataset.aud === "blanco") return abrirBlanco(r).catch(err => avisar("No se pudo abrir la foto: " + err.message));
   if (b.dataset.aud === "prompt") {
     const texto = `Fotografía de estudio de producto industrial: ${nombre}, aislado sobre fondo blanco puro (#FFFFFF), iluminación uniforme, sin sombras duras, alta nitidez, formato cuadrado`;
     try { await navigator.clipboard.writeText(texto); avisar("✨ Prompt copiado"); }
