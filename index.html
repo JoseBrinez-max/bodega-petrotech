@@ -2035,5 +2035,41 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("modalD
   d.onclose = () => { if (d.open) return; soltarModelo(); esc3.replaceChildren(); };
 })();
 </script>
+<script>
+// ---- Lupa sobre las fotos del catálogo: solo con mouse y pantalla ancha ----
+(() => {
+  const mq = matchMedia("(hover: hover) and (pointer: fine) and (min-width: 821px)");
+  const lupa = document.createElement("div"), panel = document.createElement("div");
+  const comun = "position:fixed;z-index:30;pointer-events:none;display:none;";
+  lupa.style.cssText = comun + "background:#0c0c1355;border:1px solid #f18d1a";
+  panel.style.cssText = comun + "background:#fff no-repeat;border:2px solid #f18d1a;border-radius:12px;box-shadow:0 12px 32px #0c0c1355";
+  document.body.append(lupa, panel);
+  const ocultar = () => { lupa.style.display = panel.style.display = "none"; };
+  const entre = (v, min, max) => min > max ? (min + max) / 2 : Math.max(min, Math.min(max, v));
+  const cuerpo = document.getElementById("cuerpo");
+  cuerpo.addEventListener("mousemove", e => {
+    const marco = e.target.closest(".prod-img-wrap"), img = marco?.querySelector("img");
+    if (!mq.matches || !img?.complete || !img.naturalWidth) return ocultar();
+    const r = img.getBoundingClientRect(), m = marco.getBoundingClientRect();
+    // zona que ocupa la foto dentro del recuadro (object-fit: contain, margen de 6px)
+    const cw = r.width - 12, ch = r.height - 12, k = Math.min(cw / img.naturalWidth, ch / img.naturalHeight);
+    const w = img.naturalWidth * k, h = img.naturalHeight * k;
+    const x0 = r.left + 6 + (cw - w) / 2, y0 = r.top + 6 + (ch - h) / 2;
+    const lado = Math.min(460, innerHeight - 24, innerWidth * .4), l = Math.max(w, h) * .4, zoom = lado / l; // muestra el 40 % de la foto
+    const cx = entre(e.clientX - x0, l / 2, w - l / 2), cy = entre(e.clientY - y0, l / 2, h - l / 2);
+    Object.assign(lupa.style, { display: "block", width: Math.min(l, w) + "px", height: Math.min(l, h) + "px",
+      left: x0 + cx - Math.min(l, w) / 2 + "px", top: y0 + cy - Math.min(l, h) / 2 + "px" });
+    // al lado derecho de la foto; si no cabe, al izquierdo
+    const izq = m.right + 24 + lado <= innerWidth ? m.right + 24 : m.left - 24 - lado;
+    Object.assign(panel.style, { display: "block", width: lado + "px", height: lado + "px",
+      left: Math.max(8, izq) + "px", top: entre(m.top, 8, innerHeight - lado - 12) + "px",
+      backgroundImage: `url("${img.currentSrc || img.src}")`, backgroundSize: `${w * zoom}px ${h * zoom}px`,
+      backgroundPosition: `${lado / 2 - cx * zoom}px ${lado / 2 - cy * zoom}px` });
+  });
+  cuerpo.addEventListener("mouseleave", ocultar);
+  cuerpo.addEventListener("click", ocultar);
+  addEventListener("scroll", ocultar, { passive: true });
+})();
+</script>
 </body>
 </html>
