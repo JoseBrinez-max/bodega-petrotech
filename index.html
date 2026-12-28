@@ -246,6 +246,7 @@ header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-
 /* foto nítida con sombreado, estilo petrotech.com.co; si no carga, queda el azul */
 header{background:linear-gradient(90deg,rgba(12,12,19,.75),rgba(12,12,19,.45) 55%,rgba(12,12,19,.6)),url(portada.jpg) center 55%/cover var(--hd);text-shadow:0 2px 8px #0c0c13aa}
 header button{text-shadow:none}
+#logoInicio{cursor:pointer}
 header .marca{display:flex;align-items:center;gap:28px;min-width:0;text-align:left;transition:all .3s ease}
 header img{height:140px;width:auto;object-fit:contain;background:#fff;border-radius:14px;padding:8px 14px;transition:all .3s ease}
 header h1{margin:0;font-size:clamp(32px,4.4vw,54px);font-weight:800;letter-spacing:1px;line-height:1.1;transition:all .3s ease}
@@ -353,7 +354,7 @@ header nav[hidden]{display:none}
 <section id="vApp" hidden>
      <header>
     <div class="marca">
-      <img src="logo.png" alt="Petrotech" onerror="this.style.display='none'">
+      <img id="logoInicio" src="logo.png" alt="Volver al inicio de la página" title="Volver al inicio" role="button" tabindex="0" onerror="this.style.display='none'">
       <div>
         <h1>BODEGA PETROTECH</h1>
         <small id="quien"></small>
@@ -1671,6 +1672,10 @@ function encoger() {
 }
 addEventListener("scroll", encoger, { passive: true });
 encoger();
+// Tocar el logo (o Enter sobre él) sube al inicio de la página
+const subir = () => scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+$("logoInicio").onclick = subir;
+$("logoInicio").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); subir(); } };
 $("fUbi").onchange = () => { ubiPlano = ""; tope = LOTE; pintar(); };
 $("bQuitaUbi").onclick = quitarFiltroUbiPlano;
 $("fOrden").onchange = () => {
