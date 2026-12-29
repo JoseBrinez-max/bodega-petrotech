@@ -1,5 +1,5 @@
 // Cambia VERSION cada vez que publiques cambios
-const VERSION = "bodega-v30";
+const VERSION = "bodega-v31";
 const FOTOS = "bodega-fotos-2"; // nombre nuevo: borra las fotos viejas guardadas
 const STORAGE = "https://pilozfeyqplsymydcxzx.supabase.co/storage/v1/object/public/PRODUCTOS/";
 const MANUALES = "https://pilozfeyqplsymydcxzx.supabase.co/storage/v1/object/public/MANUALES/";
@@ -15,7 +15,11 @@ const EXTRAS = [
 self.addEventListener("install", e => e.waitUntil((async () => {
   const c = await caches.open(VERSION);
   await c.addAll(BASE.map(u => new Request(u, { cache: "reload" })));
-  await Promise.allSettled([PLANO, ...EXTRAS].map(u => c.add(u))); // opcionales: si uno falta, la instalación sigue
+  // opcionales: si uno falta, la instalación sigue
+  await Promise.allSettled([c.add(PLANO), ...EXTRAS.map(async u => {
+    const previa = await caches.match(u); // la URL trae la versión: sirve la copia anterior
+    return previa ? c.put(u, previa) : c.add(u);
+  })]);
   await self.skipWaiting();
 })()));
 
@@ -66,6 +70,30 @@ async function foto(req){
   catch (err) { return (await c.match(req.url, { ignoreSearch: true })) || Response.error(); }
 }
 
+// Archivos propios: primero la red; sin conexión (o si tarda más de 4 s), la copia guardada
+async function interfaz(e){
+  const req = e.request;
+  const red = fetch(req, { cache: "no-cache" }).then(async r => {
+    if (r.ok) await (await caches.open(VERSION)).put(req.url.split("?")[0], r.clone());
+    return r;
+  });
+  e.waitUntil(red.catch(() => {})); // si la red llega tarde, igual actualiza la copia
+  const copia = await (await caches.open(VERSION)).match(req, { ignoreSearch: true });
+  if (!copia) return red;
+  const espera = new Promise(ok => setTimeout(ok, 4000, copia));
+  return Promise.race([red.then(r => r.ok ? r : copia, () => copia), espera]);
+}
+
+// Librerías externas con versión fija: primero la copia
+async function libreria(url){
+  const c = await caches.open(VERSION);
+  const copia = await c.match(url);
+  if (copia) return copia;
+  const r = await fetch(url); // en modo CORS, para poder guardarla
+  if (r.ok) await c.put(url, r.clone());
+  return r;
+}
+
 self.addEventListener("fetch", e => {
   const req = e.request, url = req.url;
   if (req.method !== "GET") return;
@@ -76,12 +104,5 @@ self.addEventListener("fetch", e => {
   const propio = new URL(url).origin === location.origin;
   if (!propio && !EXTRAS.includes(url)) return; // datos y sesión de Supabase van directo
 
-  // Interfaz: responde con la copia y la actualiza por detrás
-  const copia = caches.open(VERSION).then(c => c.match(req, { ignoreSearch: propio }));
-  const red = fetch(req).then(async r => {
-    if (r.ok) await (await caches.open(VERSION)).put(url.split("?")[0], r.clone());
-    return r;
-  });
-  e.respondWith(copia.then(g => g || red));
-  e.waitUntil(red.catch(() => {}));
+  e.respondWith(propio ? interfaz(e) : libreria(url));
 });

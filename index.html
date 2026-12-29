@@ -1773,7 +1773,17 @@ window.addEventListener("offline", pintarRed);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) actualizarFotos(); });
 // reintento por señal débil (no siempre se dispara "online")
 setInterval(() => { if (usuario) sincronizar(); }, 60000);
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js"));
+if ("serviceWorker" in navigator) {
+  // Al activarse una versión nueva, recarga una sola vez (no en la primera instalación)
+  let hayControl = !!navigator.serviceWorker.controller, recargando = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hayControl) { hayControl = true; return; }
+    if (recargando) return;
+    recargando = true;
+    location.reload();
+  });
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js"));
+}
 navigator.storage?.persist?.();
 abrir();
 
